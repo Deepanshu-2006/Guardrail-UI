@@ -9,6 +9,8 @@
  * 5. Reusable Settings PWA status card so caretakers can inspect installation anytime.
  */
 
+// @ts-expect-error -- bundled from ../extension/node_modules by esbuild
+import QRCode from '../../../extension/node_modules/qrcode/lib/browser.js';
 import { setAnimatedHeading } from './icons.js';
 
 export interface PwaInstallOptions {
@@ -18,6 +20,7 @@ export interface PwaInstallOptions {
 }
 
 const DISMISS_STORAGE_KEY = 'guardrail_pwa_dismissed_at';
+const MOBILE_GATE_BYPASS_KEY = 'guardrail_mobile_web_bypass';
 const DISMISS_COOLDOWN_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 export class PwaInstallManager {
@@ -355,6 +358,186 @@ export class PwaInstallManager {
       });
     }
 
+    // Desktop-to-Phone Handoff: scannable QR code & copy link
+    const handoffUrl = this.resolveMobileAppUrl();
+    const handoffEl = document.createElement('div');
+    handoffEl.className = 'gd-pwa-handoff';
+    handoffEl.innerHTML = `
+      <div class="gd-pwa-handoff-qr" aria-label="QR code to open Guardrail on mobile">
+        <div class="gd-pwa-handoff-qr-loading">QR</div>
+      </div>
+      <div class="gd-pwa-handoff-info">
+        <div class="gd-pwa-handoff-title">Get Mobile App on Your Phone</div>
+        <p class="gd-pwa-handoff-desc">
+          Scan with your phone's camera to open Guardrail and add it to your Home Screen for lock-screen alerts.
+        </p>
+        <div class="gd-pwa-handoff-actions">
+          <button type="button" class="gd-pwa-handoff-copy-btn">Copy App Link</button>
+          <span class="gd-pwa-handoff-url">${handoffUrl}</span>
+        </div>
+      </div>
+    `;
+    card.appendChild(handoffEl);
+
+    const qrContainer = handoffEl.querySelector<HTMLElement>('.gd-pwa-handoff-qr');
+    if (qrContainer && typeof QRCode?.toString === 'function') {
+      void QRCode.toString(handoffUrl, {
+        type: 'svg',
+        margin: 1,
+        width: 112,
+        color: { dark: '#1F291A', light: '#00000000' },
+      })
+        .then((svg: string) => {
+          qrContainer.innerHTML = svg;
+        })
+        .catch(() => {
+          // Keep placeholder cleanly if QR rendering fails in headless/SSR
+        });
+    }
+
+    const copyBtn = handoffEl.querySelector<HTMLButtonElement>('.gd-pwa-handoff-copy-btn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', async () => {
+        try {
+          if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(handoffUrl);
+            copyBtn.textContent = 'Copied Link';
+            setTimeout(() => {
+              copyBtn.textContent = 'Copy App Link';
+            }, 2200);
+          }
+        } catch {
+          copyBtn.textContent = 'Copy Failed';
+        }
+      });
+    }
+
     return card;
+  }
+
+  /**
+   * Resolves the URL used for desktop-to-phone QR handoff.
+   */
+  public resolveMobileAppUrl(): string {
+    if (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null') {
+      return window.location.origin;
+    }
+    return 'https://guardrail.app';
+  }
+
+  /**
+   * Returns true when a mobile browser should present the Home Screen install-first screen
+   * instead of jumping directly into the web tab portal.
+   */
+  public shouldShowMobileInstallGate(): boolean {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return false;
+    if (this.isStandalone()) return false;
+    try {
+      const params = new URLSearchParams(window.location?.search || '');
+      if (params.get('web') === '1') return false;
+      if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem(MOBILE_GATE_BYPASS_KEY) === '1') {
+        return false;
+      }
+    } catch {
+      // Ignore storage access restrictions
+    }
+    return true;
+  }
+
+  /**
+   * Allows the user to bypass the install gate for the current mobile browser session.
+   */
+  public bypassMobileInstallGate(): void {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(MOBILE_GATE_BYPASS_KEY, '1');
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  /**
+   * Renders the focused mobile install-first screen shown when scanning the handoff QR
+   * from a phone browser before Home Screen installation.
+   */
+  public renderMobileInstallGate(onContinueInBrowser: () => void): HTMLElement {
+    const isIos = this.isIosSafari();
+    const hasNativePrompt = Boolean(this.deferredPrompt);
+    const isSecure = typeof window !== 'undefined' && (window.isSecureContext || window.location?.protocol === 'https:');
+
+    const root = document.createElement('div');
+    root.className = 'gd-m-install-gate';
+    root.setAttribute('role', 'region');
+    root.setAttribute('aria-label', 'Install Guardrail Mobile App');
+
+    root.innerHTML = `
+      <div class="gd-m-install-card">
+        <div class="gd-m-install-badge" aria-hidden="true">
+          <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FAF6ED" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <polyline points="9 11 12 14 22 4"/>
+          </svg>
+        </div>
+        <h1 class="gd-m-install-title">Install Guardrail App</h1>
+        <p class="gd-m-install-sub">
+          Add Guardrail to your Home Screen for one-tap access and real-time lock-screen approval notifications.
+        </p>
+        ${
+          isIos
+            ? `
+          <div class="gd-m-install-steps">
+            <div class="gd-m-install-step">
+              <span class="gd-m-install-step-num">1</span>
+              <span>Tap the <strong>Share ⎋</strong> button in Safari's toolbar.</span>
+            </div>
+            <div class="gd-m-install-step">
+              <span class="gd-m-install-step-num">2</span>
+              <span>Select <strong>Add to Home Screen ⊞</strong>, then open Guardrail from your Home Screen.</span>
+            </div>
+          </div>
+        `
+            : `
+          <button type="button" class="gd-m-install-primary-btn">
+            ${hasNativePrompt ? 'Install App to Home Screen' : 'Install App'}
+          </button>
+          <p class="gd-m-install-fallback" style="display: none;">
+            ${
+              isSecure
+                ? 'Tap your browser’s <strong>⋮ menu</strong> and select <strong>Install app</strong> or <strong>Add to Home screen</strong>.'
+                : 'Home Screen install requires HTTPS in production. Tap below to continue in browser for local dev testing.'
+            }
+          </p>
+        `
+        }
+        <button type="button" class="gd-m-install-continue-btn">Continue in browser instead</button>
+      </div>
+    `;
+
+    const primaryBtn = root.querySelector<HTMLButtonElement>('.gd-m-install-primary-btn');
+    const fallbackNote = root.querySelector<HTMLElement>('.gd-m-install-fallback');
+    if (primaryBtn) {
+      primaryBtn.addEventListener('click', async () => {
+        primaryBtn.disabled = true;
+        const result = await this.promptInstall();
+        primaryBtn.disabled = false;
+        if (result === 'accepted') {
+          this.bypassMobileInstallGate();
+          onContinueInBrowser();
+        } else if (fallbackNote) {
+          fallbackNote.style.display = 'block';
+        }
+      });
+    }
+
+    const continueBtn = root.querySelector<HTMLButtonElement>('.gd-m-install-continue-btn');
+    if (continueBtn) {
+      continueBtn.addEventListener('click', () => {
+        this.bypassMobileInstallGate();
+        onContinueInBrowser();
+      });
+    }
+
+    return root;
   }
 }
