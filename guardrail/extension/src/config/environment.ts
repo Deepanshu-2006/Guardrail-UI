@@ -576,3 +576,37 @@ export function resolveEnvironmentConfig(
 
   return validation.config;
 }
+
+export const DEFAULT_PROD_DASHBOARD_URL = 'https://guardrail.app';
+
+/**
+ * Resolves the trusted-contact dashboard base URL for pairing links and QR codes.
+ * In production/pilot, returns `DEFAULT_PROD_DASHBOARD_URL` (or `GUARDRAIL_DASHBOARD_URL` if set).
+ * In development, honors `localStorage.guardrail_dashboard_url` or derives a LAN host from `apiBaseUrl`.
+ */
+export function resolveDashboardBaseUrl(): string {
+  const env = resolveEnvironmentConfig();
+  if (env.environment === 'production' || env.environment === 'pilot') {
+    const envDashboard =
+      typeof process !== 'undefined' && process?.env?.GUARDRAIL_DASHBOARD_URL
+        ? process.env.GUARDRAIL_DASHBOARD_URL.trim().replace(/\/+$/, '')
+        : '';
+    return envDashboard || DEFAULT_PROD_DASHBOARD_URL;
+  }
+  try {
+    const customUrl =
+      typeof localStorage !== 'undefined'
+        ? localStorage.getItem('guardrail_dashboard_url')?.trim()
+        : '';
+    if (customUrl) {
+      return customUrl.replace(/\/+$/, '');
+    }
+    const apiUrl = new URL(env.apiBaseUrl);
+    if (apiUrl.hostname && apiUrl.hostname !== 'localhost' && apiUrl.hostname !== '127.0.0.1') {
+      return `${apiUrl.protocol}//${apiUrl.hostname}:5173`;
+    }
+  } catch {
+    // Fall back to default local dev dashboard URL
+  }
+  return 'http://localhost:5173';
+}

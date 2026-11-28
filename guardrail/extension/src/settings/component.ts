@@ -22,7 +22,7 @@ import QRCode from 'qrcode/lib/browser.js';
 import { ResponseAction } from '../types/response.js';
 import { RiskPolicyId } from '../types/policy.js';
 import { POLICY_SETTINGS_SPECIFICATIONS } from '../config/schema.js';
-import { resolveEnvironmentConfig } from '../config/environment.js';
+import { resolveDashboardBaseUrl, resolveEnvironmentConfig } from '../config/environment.js';
 import { getStoredWardToken } from '../approval/auth-manager.js';
 import { ProtectionSettingsController } from './controller.js';
 import {
@@ -1530,8 +1530,7 @@ export function openInviteContactModal(
 
     // Render QR Code
     try {
-      const env = resolveEnvironmentConfig();
-      const dashboardUrl = env.environment === 'production' ? 'https://guardrail.app' : 'http://localhost:5173';
+      const dashboardUrl = resolveDashboardBaseUrl();
       const pairingUrl = `${dashboardUrl}/?invite=${encodeURIComponent(currentPairingCode)}`;
       const svgString = await QRCode.toString(pairingUrl, {
         type: 'svg',
@@ -1552,8 +1551,7 @@ export function openInviteContactModal(
   });
 
   btnCopy.addEventListener('click', async () => {
-    const env = resolveEnvironmentConfig();
-    const dashboardUrl = env.environment === 'production' ? 'https://guardrail.app' : 'http://localhost:5173';
+    const dashboardUrl = resolveDashboardBaseUrl();
     const pairingUrl = `${dashboardUrl}/?invite=${encodeURIComponent(currentPairingCode)}`;
     await copyTextToClipboard(pairingUrl);
     btnCopy.textContent = 'Copied! ✓';

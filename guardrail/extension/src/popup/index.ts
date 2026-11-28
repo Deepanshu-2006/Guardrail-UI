@@ -17,7 +17,7 @@
  */
 
 import QRCode from 'qrcode/lib/browser.js';
-import { resolveEnvironmentConfig } from '../config/environment.js';
+import { resolveDashboardBaseUrl, resolveEnvironmentConfig } from '../config/environment.js';
 import { loadPolicyConfigFromStorage } from '../config/registry.js';
 import { ConfigHealthStatus } from '../types/config.js';
 import { evaluateProtectionStatus, getStoredOnboardingState } from '../onboarding/state.js';
@@ -190,31 +190,6 @@ export interface ActiveGuardianContact {
 }
 
 const DEEPANSHU_CLERK_AVATAR = 'https://img.clerk.com/eyJ0eXBlIjoicHJveHkiLCJzcmMiOiJodHRwczovL2xoMy5nb29nbGV1c2VyY29udGVudC5jb20vYS9BQ2c4b2NLZDNQRGk4NWtqbU42TERzYWhtZVljckxaQkUtdGFFUFNnXzdYd0FYSU1mRUd6clVFcz1zMTAwMC1jIiwicyI6InViRllhQ2hLbGtQS2FXR0hCTVRBODNqVmozVW5RV00zQ0FScVVnSTlxSWcifQ';
-
-/**
- * Resolves the trusted-contact dashboard base URL for pairing QR codes.
- * In development, derives a LAN host from `apiBaseUrl` when configured with a non-loopback host,
- * or honors an explicit `guardrail_dashboard_url` override in `localStorage`.
- */
-function resolveDashboardBaseUrl(): string {
-  const env = resolveEnvironmentConfig();
-  if (env.environment === 'production') {
-    return 'https://guardrail.app';
-  }
-  try {
-    const customUrl = typeof localStorage !== 'undefined' ? localStorage.getItem('guardrail_dashboard_url')?.trim() : '';
-    if (customUrl) {
-      return customUrl.replace(/\/+$/, '');
-    }
-    const apiUrl = new URL(env.apiBaseUrl);
-    if (apiUrl.hostname && apiUrl.hostname !== 'localhost' && apiUrl.hostname !== '127.0.0.1') {
-      return `${apiUrl.protocol}//${apiUrl.hostname}:5173`;
-    }
-  } catch {
-    // Fall back to default local dev dashboard URL
-  }
-  return 'http://localhost:5173';
-}
 
 /**
  * Deduplicates guardian contact entries by normalized email or fallback contact ID.
@@ -1249,7 +1224,7 @@ export async function loadOrGenerateInvitation(forceNew = false, customRole?: st
 
   // Render QR Code SVG if none exists or code changed
   if (qrContainer) {
-    const dashboardUrl = env.environment === 'production' ? 'https://guardrail.app' : 'http://localhost:5173';
+    const dashboardUrl = resolveDashboardBaseUrl();
     const pairingUrl = `${dashboardUrl}/?invite=${encodeURIComponent(inviteCode)}`;
 
     const targetEl = document.getElementById('qr-svg-target');
