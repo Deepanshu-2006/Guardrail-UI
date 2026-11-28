@@ -60,7 +60,7 @@ export function loadGuardrailServerConfig(
   }
   const environment = requestedEnvironment as ServerEnvironment;
   const deploymentMode = environment === 'pilot' || environment === 'production';
-  const rawPort = env.GUARDRAIL_PORT;
+  const rawPort = env.GUARDRAIL_PORT ?? env.PORT;
   if (rawPort !== undefined && !rawPort.trim()) {
     throw new ServerConfigurationError('GUARDRAIL_PORT cannot be empty.');
   }
@@ -78,7 +78,7 @@ export function loadGuardrailServerConfig(
   if (deploymentMode && allowedOrigins.length === 0) {
     throw new ServerConfigurationError('GUARDRAIL_ALLOWED_ORIGINS is required for pilot and production environments.');
   }
-  const host = overrides.host ?? env.GUARDRAIL_HOST ?? '127.0.0.1';
+  const host = overrides.host ?? env.GUARDRAIL_HOST ?? (deploymentMode ? '0.0.0.0' : '127.0.0.1');
   if (!host.trim() || /[\s/]/.test(host)) {
     throw new ServerConfigurationError('GUARDRAIL_HOST must be a hostname or IP address.');
   }
