@@ -19,23 +19,86 @@ export interface WardIdentity {
   readonly isAuthenticated: boolean;
 }
 
+let inFlightSilentRefresh: Promise<string | undefined> | null = null;
+
+function isJwtExpiringSoon(token: string, skewSeconds = 10): boolean {
+  const parts = token.split('.');
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const json = JSON.parse(atob(base64)) as { exp?: unknown };
+    if (typeof json.exp !== 'number') return false;
+    return Date.now() / 1000 >= json.exp - skewSeconds;
+  } catch {
+    return false;
+  }
+}
+
+async function refreshWardTokenSilently(): Promise<string | undefined> {
+  if (inFlightSilentRefresh) return inFlightSilentRefresh;
+  if (typeof chrome === 'undefined' || !chrome.identity || typeof chrome.identity.launchWebAuthFlow !== 'function') {
+    return undefined;
+  }
+  inFlightSilentRefresh = (async () => {
+    try {
+      const redirectUri = chrome.identity.getRedirectURL('oauth');
+      const dashboardUrl = resolveDashboardBaseUrl();
+      const handoffUrl = `${dashboardUrl}/?ext_auth=1&redirect_uri=${encodeURIComponent(redirectUri)}`;
+      const authResultUrl = await new Promise<string | undefined>((resolve, reject) => {
+        chrome.identity.launchWebAuthFlow({ url: handoffUrl, interactive: false }, (callbackUrl) => {
+          if (chrome.runtime?.lastError) {
+            reject(new Error(chrome.runtime.lastError.message));
+          } else {
+            resolve(callbackUrl);
+          }
+        });
+      });
+      if (authResultUrl) {
+        const parsed = new URL(authResultUrl);
+        const fresh =
+          parsed.searchParams.get('token') ||
+          parsed.searchParams.get('jwt') ||
+          parsed.searchParams.get('__clerk_db_jwt') ||
+          parsed.hash.match(/token=([^&]+)/)?.[1];
+        if (fresh) {
+          const decoded = decodeURIComponent(fresh);
+          await setStoredWardToken(decoded);
+          return decoded;
+        }
+      }
+    } catch {
+      // Silent refresh unavailable; caller will use existing token or prompt re-auth
+    } finally {
+      inFlightSilentRefresh = null;
+    }
+    return undefined;
+  })();
+  return inFlightSilentRefresh;
+}
+
 export async function getStoredWardToken(): Promise<string | undefined> {
+  let token: string | undefined;
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
     try {
       const items = (await chrome.storage.local.get(['guardrailAuthToken'])) as Record<string, unknown>;
       if (typeof items.guardrailAuthToken === 'string' && items.guardrailAuthToken.trim()) {
-        return items.guardrailAuthToken.trim();
+        token = items.guardrailAuthToken.trim();
       }
     } catch {
       // Storage unavailable or permission denied
     }
   }
-  if (typeof localStorage !== 'undefined') {
+  if (!token && typeof localStorage !== 'undefined') {
     const local = localStorage.getItem('guardrailAuthToken') || localStorage.getItem('guardrail_ward_auth_token');
-    if (local && local.trim()) return local.trim();
+    if (local && local.trim()) token = local.trim();
   }
 
-  return undefined;
+  if (token && isJwtExpiringSoon(token)) {
+    const refreshed = await refreshWardTokenSilently();
+    if (refreshed) return refreshed;
+  }
+
+  return token;
 }
 
 export async function setStoredWardToken(token: string): Promise<void> {
@@ -56,12 +119,46 @@ export async function setStoredWardToken(token: string): Promise<void> {
 export async function clearStoredWardToken(): Promise<void> {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
     await new Promise<void>((resolve) => {
-      chrome.storage.local.remove(['guardrailAuthToken'], () => resolve());
+      chrome.storage.local.remove(['guardrailAuthToken', 'guardrailWardIdentity'], () => resolve());
     });
   }
   if (typeof localStorage !== 'undefined') {
     localStorage.removeItem('guardrailAuthToken');
     localStorage.removeItem('guardrail_ward_auth_token');
+    localStorage.removeItem('guardrailWardIdentity');
+  }
+}
+
+async function getCachedWardIdentity(): Promise<WardIdentity | null> {
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    try {
+      const items = (await chrome.storage.local.get(['guardrailWardIdentity'])) as Record<string, unknown>;
+      const cached = items.guardrailWardIdentity as WardIdentity | undefined;
+      if (cached && cached.isAuthenticated && cached.actorId) return cached;
+    } catch {}
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const raw = localStorage.getItem('guardrailWardIdentity');
+      if (raw) {
+        const parsed = JSON.parse(raw) as WardIdentity;
+        if (parsed && parsed.isAuthenticated && parsed.actorId) return parsed;
+      }
+    } catch {}
+  }
+  return null;
+}
+
+async function setCachedWardIdentity(identity: WardIdentity): Promise<void> {
+  if (typeof chrome !== 'undefined' && chrome.storage?.local) {
+    await new Promise<void>((resolve) => {
+      chrome.storage.local.set({ guardrailWardIdentity: identity }, () => resolve());
+    });
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem('guardrailWardIdentity', JSON.stringify(identity));
+    } catch {}
   }
 }
 
@@ -209,11 +306,15 @@ export async function verifyWardIdentity(apiBaseUrl?: string): Promise<WardIdent
           email?: string | null;
           fullName?: string | null;
           imageUrl?: string | null;
+          extensionToken?: string;
         };
       };
 
       if (body.success && body.data) {
-        return {
+        if (typeof body.data.extensionToken === 'string' && body.data.extensionToken.trim()) {
+          await setStoredWardToken(body.data.extensionToken);
+        }
+        const verified: WardIdentity = {
           actorId: body.data.actorId,
           role: body.data.role,
           email: body.data.email ?? undefined,
@@ -221,10 +322,17 @@ export async function verifyWardIdentity(apiBaseUrl?: string): Promise<WardIdent
           picture: body.data.imageUrl ?? null,
           isAuthenticated: true,
         };
+        await setCachedWardIdentity(verified);
+        return verified;
       }
     } catch {
       // try next candidate baseUrl
     }
+  }
+
+  if (!isJwtExpiringSoon(token, 0)) {
+    const cached = await getCachedWardIdentity();
+    if (cached) return cached;
   }
 
   // If backend unreachable and in dev mode with default dev token

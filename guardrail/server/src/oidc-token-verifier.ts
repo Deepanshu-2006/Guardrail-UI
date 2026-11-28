@@ -1,7 +1,38 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
+import { createHash } from 'node:crypto';
+import { createRemoteJWKSet, jwtVerify, SignJWT, type JWTVerifyGetKey } from 'jose';
 
 export const oidcDefaultRoleStorage = new AsyncLocalStorage<ActorRole>();
+export const EXTENSION_TOKEN_ISSUER = 'https://guardrail.local/extension';
+
+function getExtensionHmacKey(env: NodeJS.ProcessEnv = process.env): Uint8Array | undefined {
+  const secret = env.GUARDRAIL_EXTENSION_SECRET?.trim() || env.CLERK_SECRET_KEY?.trim();
+  if (!secret) return undefined;
+  return createHash('sha256').update(`guardrail-ext:${secret}`).digest();
+}
+
+export async function mintExtensionSessionToken(identity: {
+  readonly actorId: string;
+  readonly role: ActorRole | string;
+  readonly email?: string;
+  readonly fullName?: string;
+  readonly picture?: string | null;
+}): Promise<string | undefined> {
+  const key = getExtensionHmacKey();
+  if (!key) return undefined;
+  return new SignJWT({
+    role: identity.role,
+    ...(identity.email ? { email: identity.email } : {}),
+    ...(identity.fullName ? { fullName: identity.fullName } : {}),
+    ...(identity.picture ? { picture: identity.picture } : {}),
+  })
+    .setProtectedHeader({ alg: 'HS256' })
+    .setIssuer(EXTENSION_TOKEN_ISSUER)
+    .setSubject(identity.actorId)
+    .setIssuedAt()
+    .setExpirationTime('30d')
+    .sign(key);
+}
 import { ActorRole, AuthContext } from '../../extension/src/approval/authorization.js';
 import { TokenVerifier } from '../../extension/src/approval/api.js';
 import { SqliteIdentityStore } from './identity-store.js';
@@ -123,6 +154,33 @@ export class OidcTokenVerifier implements TokenVerifier {
 
   public async verifyToken(token: string): Promise<AuthContext | undefined> {
     if (typeof token !== 'string' || !token.trim() || token.length > 16_384 || token !== token.trim()) return undefined;
+    const extKey = getExtensionHmacKey();
+    if (extKey) {
+      try {
+        const { payload } = await jwtVerify(token, extKey, {
+          algorithms: ['HS256'],
+          issuer: EXTENSION_TOKEN_ISSUER,
+          requiredClaims: ['sub', 'exp'],
+        });
+        if (typeof payload.sub === 'string' && payload.sub.trim()) {
+          const role = parseRole(payload.role, oidcDefaultRoleStorage.getStore() ?? ActorRole.USER) ?? ActorRole.USER;
+          const dbRow = (this.identities as any)?.database
+            ?.prepare('SELECT status FROM guardrail_users WHERE id = ?')
+            .get(payload.sub) as { status?: string } | undefined;
+          if (dbRow?.status === 'DISABLED') return undefined;
+          return Object.freeze({
+            actorId: payload.sub,
+            role,
+            isAuthenticated: true,
+            ...(typeof payload.email === 'string' ? { email: payload.email } : {}),
+            ...(typeof payload.fullName === 'string' ? { fullName: payload.fullName } : {}),
+            ...(typeof payload.picture === 'string' ? { picture: payload.picture } : {}),
+          });
+        }
+      } catch {
+        // Not an extension session token; fall through to OIDC JWKS verification
+      }
+    }
     try {
       const verifyOptions: Parameters<typeof jwtVerify>[2] = {
         algorithms: ['RS256', 'ES256'],

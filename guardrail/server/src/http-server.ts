@@ -9,7 +9,7 @@ import { createPersistentApprovalService } from './persistent-approval-service.j
 import { loadGuardrailServerConfig } from './runtime-config.js';
 import { defaultApprovalEventHub } from './event-hub.js';
 import type { SqliteIdentityStore } from './identity-store.js';
-import { oidcDefaultRoleStorage, type OidcTokenVerifierConfig } from './oidc-token-verifier.js';
+import { mintExtensionSessionToken, oidcDefaultRoleStorage, type OidcTokenVerifierConfig } from './oidc-token-verifier.js';
 
 export interface GuardrailHttpServerOptions {
   /** Must be supplied by the host application's real identity provider. */
@@ -1634,6 +1634,20 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
 
               console.log('[DEBUG /api/v1/auth/me] assignedWards:', assignedWards, 'for actorId:', authContext.actorId);
 
+              const reqOrigin = request.headers.origin;
+              const isExtOrigin =
+                typeof reqOrigin === 'string' &&
+                (reqOrigin.startsWith('chrome-extension://') || reqOrigin.startsWith('moz-extension://'));
+              const extensionToken = isExtOrigin
+                ? await mintExtensionSessionToken({
+                    actorId: authContext.actorId,
+                    role: authContext.role,
+                    email: verifiedEmail,
+                    fullName: displayName,
+                    picture: imageUrl,
+                  })
+                : undefined;
+
               response.statusCode = 200;
               response.end(
                 JSON.stringify({
@@ -1650,6 +1664,7 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
                     assignedWardName: assignedWardName ?? null,
                     assignedWardEmail: assignedWardEmail ?? null,
                     assignedWards,
+                    ...(extensionToken ? { extensionToken } : {}),
                   },
                 })
               );
