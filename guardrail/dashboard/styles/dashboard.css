@@ -18830,6 +18830,219 @@ article.gd-card-collapsed,
   transform: translateY(-1px);
 }
 
+/* Desktop-to-Phone PWA QR Handoff */
+.gd-pwa-handoff {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(39, 49, 33, 0.1);
+}
+
+.gd-pwa-handoff-qr {
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  border-radius: 12px;
+  background: #FAF6ED;
+  border: 1px solid rgba(39, 49, 33, 0.12);
+}
+
+.gd-pwa-handoff-qr svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.gd-pwa-handoff-qr-loading {
+  font-family: var(--gd-font-mono);
+  font-size: 11px;
+  color: #636E5B;
+}
+
+.gd-pwa-handoff-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.gd-pwa-handoff-title {
+  font-family: var(--gd-font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #1B2117;
+  margin-bottom: 4px;
+}
+
+.gd-pwa-handoff-desc {
+  margin: 0 0 10px 0;
+  font-family: var(--gd-font-sans);
+  font-size: 12.5px;
+  color: #636E5B;
+  line-height: 1.45;
+}
+
+.gd-pwa-handoff-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gd-pwa-handoff-copy-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: rgba(39, 49, 33, 0.08);
+  border: 1px solid rgba(39, 49, 33, 0.16);
+  color: #1F291A;
+  font-family: var(--gd-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.gd-pwa-handoff-copy-btn:hover {
+  background: rgba(39, 49, 33, 0.14);
+}
+
+.gd-pwa-handoff-url {
+  font-family: var(--gd-font-mono);
+  font-size: 11px;
+  color: #5F6656;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 240px;
+}
+
+/* Mobile Install-First Gate (!standalone) */
+.gd-m-install-gate {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  background: #EDE6D6;
+  box-sizing: border-box;
+}
+
+.gd-m-install-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 28px 22px 22px;
+  border-radius: 24px;
+  background: #FAF6ED;
+  border: 1px solid rgba(31, 41, 26, 0.1);
+  box-shadow: 0 16px 40px rgba(31, 41, 26, 0.08);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.gd-m-install-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: #1F291A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.gd-m-install-title {
+  margin: 0 0 8px 0;
+  font-family: var(--gd-font-sans);
+  font-size: 22px;
+  font-weight: 700;
+  color: #1F291A;
+  letter-spacing: -0.02em;
+}
+
+.gd-m-install-sub {
+  margin: 0 0 20px 0;
+  font-family: var(--gd-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: #5C6555;
+}
+
+.gd-m-install-steps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.gd-m-install-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(31, 41, 26, 0.045);
+  font-family: var(--gd-font-sans);
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: #1F291A;
+}
+
+.gd-m-install-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #1F291A;
+  color: #FAF6ED;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gd-m-install-primary-btn {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  border: none;
+  background: #1F291A;
+  color: #FAF6ED;
+  font-family: var(--gd-font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gd-m-install-fallback {
+  margin: 12px 0 0 0;
+  font-family: var(--gd-font-sans);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #5C6555;
+}
+
+.gd-m-install-continue-btn {
+  margin-top: 14px;
+  padding: 8px 12px;
+  border: none;
+  background: transparent;
+  color: #5C6555;
+  font-family: var(--gd-font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .gd-btn-install-pwa:disabled {
   opacity: 0.6;
   cursor: not-allowed;

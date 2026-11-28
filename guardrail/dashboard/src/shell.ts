@@ -682,6 +682,17 @@ export class DashboardShell {
       this.sidebarEl = null;
       this.workspaceEl = null;
 
+      const pwaManager = PwaInstallManager.getInstance();
+      if (pwaManager.shouldShowMobileInstallGate()) {
+        this.rootContainer.innerHTML = '';
+        this.rootContainer.appendChild(
+          pwaManager.renderMobileInstallGate(() => {
+            this.render();
+          })
+        );
+        return;
+      }
+
       const existingShell = this.rootContainer.querySelector('.gd-m-shell') as HTMLElement | null;
       if (!existingShell) {
         this.mobileMountTimestamp = Date.now();
