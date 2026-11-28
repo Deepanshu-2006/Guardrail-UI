@@ -1,4 +1,7 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose';
+
+export const oidcDefaultRoleStorage = new AsyncLocalStorage<ActorRole>();
 import { ActorRole, AuthContext } from '../../extension/src/approval/authorization.js';
 import { TokenVerifier } from '../../extension/src/approval/api.js';
 import { SqliteIdentityStore } from './identity-store.js';
@@ -135,7 +138,7 @@ export class OidcTokenVerifier implements TokenVerifier {
       }
       const { payload } = await jwtVerify(token, this.getKey, verifyOptions);
       if (typeof payload.sub !== 'string' || !payload.sub.trim() || typeof payload.exp !== 'number') return undefined;
-      const role = parseRole(payload[this.config.roleClaim], this.config.defaultRole);
+      const role = parseRole(payload[this.config.roleClaim], oidcDefaultRoleStorage.getStore() ?? this.config.defaultRole);
       if (!role) return undefined;
       const issuer = typeof payload.iss === 'string' ? payload.iss : '';
       if (!issuer) return undefined;

@@ -9,7 +9,7 @@ import { createPersistentApprovalService } from './persistent-approval-service.j
 import { loadGuardrailServerConfig } from './runtime-config.js';
 import { defaultApprovalEventHub } from './event-hub.js';
 import type { SqliteIdentityStore } from './identity-store.js';
-import type { OidcTokenVerifierConfig } from './oidc-token-verifier.js';
+import { oidcDefaultRoleStorage, type OidcTokenVerifierConfig } from './oidc-token-verifier.js';
 
 export interface GuardrailHttpServerOptions {
   /** Must be supplied by the host application's real identity provider. */
@@ -130,6 +130,11 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
     serviceType: 'live',
   });
   const server = createServer((request, response) => {
+    const reqOrigin = request.headers.origin;
+    const isExtOrigin =
+      typeof reqOrigin === 'string' &&
+      (reqOrigin.startsWith('chrome-extension://') || reqOrigin.startsWith('moz-extension://'));
+    oidcDefaultRoleStorage.enterWith(isExtOrigin ? ActorRole.USER : ActorRole.TRUSTED_CONTACT);
     const requestPath = new URL(request.url ?? '/', 'http://localhost').pathname.replace(/\/+$/, '') || '/';
     // 1. CORS Preflight for All API Endpoints
     if (request.method === 'OPTIONS') {
