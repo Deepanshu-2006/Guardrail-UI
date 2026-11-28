@@ -24,6 +24,7 @@
  */
 
 declare const __GUARDRAIL_API_BASE_URL__: string;
+declare const __GUARDRAIL_ENV__: string;
 declare const process: { env?: Record<string, string | undefined> } | undefined;
 
 export type AppEnvironment = 'development' | 'pilot' | 'test' | 'production';
@@ -515,6 +516,15 @@ export function getPresetForEnvironment(env: AppEnvironment): EnvironmentConfig 
  * Detects the active execution environment using standard environment variables and runtime globals.
  */
 export function detectCurrentEnvironment(): AppEnvironment {
+  // 0. Build-time injected global (esbuild define in browser extension)
+  if (typeof __GUARDRAIL_ENV__ === 'string') {
+    const injected = __GUARDRAIL_ENV__.toLowerCase().trim();
+    if (injected === 'pilot') return 'pilot';
+    if (injected === 'production') return 'production';
+    if (injected === 'test') return 'test';
+    if (injected === 'development') return 'development';
+  }
+
   // 1. Process environment (Node.js / esbuild define)
   if (typeof process !== 'undefined' && process.env) {
     const custom = process.env.GUARDRAIL_ENV?.toLowerCase()?.trim();

@@ -106,6 +106,7 @@ const buildOptions = [
       'process.env.GUARDRAIL_ENV': JSON.stringify(targetEnv),
       'process.env.NODE_ENV': JSON.stringify(isProd ? 'production' : 'development'),
       '__GUARDRAIL_API_BASE_URL__': JSON.stringify(backendUrl),
+      '__GUARDRAIL_ENV__': JSON.stringify(targetEnv),
     },
   },
   {
@@ -120,6 +121,7 @@ const buildOptions = [
       'process.env.GUARDRAIL_ENV': JSON.stringify(targetEnv),
       'process.env.NODE_ENV': JSON.stringify(isProd ? 'production' : 'development'),
       '__GUARDRAIL_API_BASE_URL__': JSON.stringify(backendUrl),
+      '__GUARDRAIL_ENV__': JSON.stringify(targetEnv),
     },
   },
   {
@@ -134,6 +136,7 @@ const buildOptions = [
       'process.env.GUARDRAIL_ENV': JSON.stringify(targetEnv),
       'process.env.NODE_ENV': JSON.stringify(isProd ? 'production' : 'development'),
       '__GUARDRAIL_API_BASE_URL__': JSON.stringify(backendUrl),
+      '__GUARDRAIL_ENV__': JSON.stringify(targetEnv),
     },
   },
   {
@@ -148,6 +151,7 @@ const buildOptions = [
       'process.env.GUARDRAIL_ENV': JSON.stringify(targetEnv),
       'process.env.NODE_ENV': JSON.stringify(isProd ? 'production' : 'development'),
       '__GUARDRAIL_API_BASE_URL__': JSON.stringify(backendUrl),
+      '__GUARDRAIL_ENV__': JSON.stringify(targetEnv),
     },
   },
   {
@@ -162,6 +166,7 @@ const buildOptions = [
       'process.env.GUARDRAIL_ENV': JSON.stringify(targetEnv),
       'process.env.NODE_ENV': JSON.stringify(isProd ? 'production' : 'development'),
       '__GUARDRAIL_API_BASE_URL__': JSON.stringify(backendUrl),
+      '__GUARDRAIL_ENV__': JSON.stringify(targetEnv),
     },
   },
 ];
