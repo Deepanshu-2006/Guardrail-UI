@@ -93,15 +93,30 @@ export function renderAuthModal(props: AuthModalProps): HTMLElement {
   const titleGroup = document.createElement('div');
   titleGroup.className = 'gd-auth-modal-title-group';
 
+  const isExtAuthMode =
+    typeof window !== 'undefined' &&
+    (new URLSearchParams(window.location.search).get('ext_auth') === '1' ||
+      (typeof sessionStorage !== 'undefined' && Boolean(sessionStorage.getItem('guardrail_ext_auth_redirect_uri'))));
+
+  if (isExtAuthMode) {
+    closeBtn.style.display = 'none';
+  }
+
   const title = document.createElement('h2');
   title.id = 'gd-auth-modal-title';
   title.className = 'gd-auth-modal-title';
-  title.textContent = isAuth ? 'Account' : 'Sign in to Guardrail';
+  title.textContent = isAuth
+    ? 'Account'
+    : isExtAuthMode
+    ? 'Sign in to Guardrail Extension'
+    : 'Sign in to Guardrail';
 
   const subtitle = document.createElement('p');
   subtitle.className = 'gd-auth-modal-subtitle';
   subtitle.textContent = isAuth
     ? 'Signed in as a trusted contact.'
+    : isExtAuthMode
+    ? 'Sign in to protect your browser and pair with a caretaker.'
     : 'Sign in to access your trusted contact portal.';
 
   titleGroup.appendChild(title);

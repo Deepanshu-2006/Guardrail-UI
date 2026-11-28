@@ -710,6 +710,9 @@ if (typeof document !== 'undefined') {
           if (extParams.get('ext_auth') === '1' && extRedirect && isValidExtensionRedirectUri(extRedirect)) {
             sessionStorage.setItem('guardrail_ext_auth_redirect_uri', extRedirect);
           }
+          if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('guardrail_ext_auth_redirect_uri')) {
+            document.body?.classList.add('gd-ext-auth-mode');
+          }
         } catch {}
       }
 

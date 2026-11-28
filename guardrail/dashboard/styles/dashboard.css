@@ -19057,6 +19057,17 @@ article.gd-card-collapsed,
   border-top: none;
 }
 
+/* Extension-only Sign-In Mode (?ext_auth=1): hide Caretaker Dashboard behind modal */
+body.gd-ext-auth-mode {
+  background: #EDE6D6;
+}
+
+body.gd-ext-auth-mode .gd-dashboard-app,
+body.gd-ext-auth-mode .gd-m-shell,
+body.gd-ext-auth-mode .gd-m-install-gate {
+  display: none !important;
+}
+
 .gd-btn-install-pwa:disabled {
   opacity: 0.6;
   cursor: not-allowed;
