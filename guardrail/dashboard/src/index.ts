@@ -709,6 +709,15 @@ if (typeof document !== 'undefined') {
           const extRedirect = extParams.get('redirect_uri');
           if (extParams.get('ext_auth') === '1' && extRedirect && isValidExtensionRedirectUri(extRedirect)) {
             sessionStorage.setItem('guardrail_ext_auth_redirect_uri', extRedirect);
+            if (!isOAuthRedirect) {
+              if (clerk.session && typeof clerk.signOut === 'function') {
+                await clerk.signOut().catch(() => {});
+              }
+              if (typeof localStorage !== 'undefined') {
+                localStorage.removeItem('guardrail_auth_token');
+              }
+              window.history.replaceState({}, document.title, window.location.pathname);
+            }
           }
           if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('guardrail_ext_auth_redirect_uri')) {
             document.body?.classList.add('gd-ext-auth-mode');
