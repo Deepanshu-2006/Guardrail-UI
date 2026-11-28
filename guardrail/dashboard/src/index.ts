@@ -477,6 +477,16 @@ if (typeof document !== 'undefined') {
             localStorage.setItem('guardrail_auth_token', clerkToken);
           }
 
+          if (clerkToken && typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
+            const extRedirect = sessionStorage.getItem('guardrail_ext_auth_redirect_uri');
+            if (extRedirect && isValidExtensionRedirectUri(extRedirect)) {
+              sessionStorage.removeItem('guardrail_ext_auth_redirect_uri');
+              const sep = extRedirect.includes('?') ? '&' : '?';
+              window.location.replace(`${extRedirect}${sep}token=${encodeURIComponent(clerkToken)}`);
+              return;
+            }
+          }
+
           const userEmail =
             activeUser?.primaryEmailAddress?.emailAddress ||
             (Array.isArray(activeUser?.emailAddresses) && activeUser.emailAddresses[0]?.emailAddress) ||
@@ -693,6 +703,16 @@ if (typeof document !== 'undefined') {
       }
 
       // 2. Process OAuth redirect callback if returning from Google / Apple
+      if (typeof window !== 'undefined') {
+        try {
+          const extParams = new URLSearchParams(window.location.search);
+          const extRedirect = extParams.get('redirect_uri');
+          if (extParams.get('ext_auth') === '1' && extRedirect && isValidExtensionRedirectUri(extRedirect)) {
+            sessionStorage.setItem('guardrail_ext_auth_redirect_uri', extRedirect);
+          }
+        } catch {}
+      }
+
       if (isOAuthRedirect) {
         try {
           if (typeof clerk.handleRedirectCallback === 'function') {
@@ -770,5 +790,24 @@ if (typeof document !== 'undefined') {
     }).catch((err) => {
       console.warn('[Clerk] Initialization error:', err);
     });
+  }
+}
+
+function isValidExtensionRedirectUri(raw: string): boolean {
+  try {
+    const parsed = new URL(raw);
+    if (parsed.username || parsed.password) return false;
+    if (parsed.protocol === 'https:' && parsed.hostname.endsWith('.chromiumapp.org')) {
+      return true;
+    }
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
   }
 }

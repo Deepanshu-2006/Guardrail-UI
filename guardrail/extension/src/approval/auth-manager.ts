@@ -8,7 +8,7 @@
  * - Zero embedded secrets, supporting production OIDC PKCE and development tokens
  */
 
-import { resolveEnvironmentConfig } from '../config/environment.js';
+import { resolveDashboardBaseUrl, resolveEnvironmentConfig } from '../config/environment.js';
 
 export interface WardIdentity {
   readonly actorId: string;
@@ -114,51 +114,38 @@ export async function authenticateWardWithGoogle(options?: {
     return verifyWardIdentity(baseUrl);
   }
 
-  // 2. Real Chrome Extension Environment via chrome.identity
+  // 2. Real Chrome Extension Environment via chrome.identity + Dashboard Clerk Handoff
   if (typeof chrome !== 'undefined' && chrome.identity && typeof chrome.identity.launchWebAuthFlow === 'function') {
     try {
       const redirectUri = chrome.identity.getRedirectURL('oauth');
-      const res = await fetch(`${baseUrl}/api/v1/auth/oauth-url`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider: 'google',
-          redirectUrl: redirectUri,
-          oidcPrompt: 'select_account',
-        }),
-      });
-
-      if (res.ok) {
-        const json = (await res.json()) as any;
-        if (json.success && json.data?.redirectUrl) {
-          const authResultUrl = await new Promise<string | undefined>((resolve, reject) => {
-            chrome.identity.launchWebAuthFlow(
-              {
-                url: json.data.redirectUrl,
-                interactive: options?.interactive ?? true,
-              },
-              (callbackUrl) => {
-                if (chrome.runtime?.lastError) {
-                  reject(new Error(chrome.runtime.lastError.message));
-                } else {
-                  resolve(callbackUrl);
-                }
-              }
-            );
-          });
-
-          if (authResultUrl) {
-            const parsed = new URL(authResultUrl);
-            const token =
-              parsed.searchParams.get('token') ||
-              parsed.searchParams.get('jwt') ||
-              parsed.searchParams.get('__clerk_db_jwt') ||
-              parsed.hash.match(/token=([^&]+)/)?.[1];
-            if (token) {
-              await setStoredWardToken(decodeURIComponent(token));
-              return verifyWardIdentity(baseUrl);
+      const dashboardUrl = resolveDashboardBaseUrl();
+      const handoffUrl = `${dashboardUrl}/?ext_auth=1&redirect_uri=${encodeURIComponent(redirectUri)}`;
+      const authResultUrl = await new Promise<string | undefined>((resolve, reject) => {
+        chrome.identity.launchWebAuthFlow(
+          {
+            url: handoffUrl,
+            interactive: options?.interactive ?? true,
+          },
+          (callbackUrl) => {
+            if (chrome.runtime?.lastError) {
+              reject(new Error(chrome.runtime.lastError.message));
+            } else {
+              resolve(callbackUrl);
             }
           }
+        );
+      });
+
+      if (authResultUrl) {
+        const parsed = new URL(authResultUrl);
+        const token =
+          parsed.searchParams.get('token') ||
+          parsed.searchParams.get('jwt') ||
+          parsed.searchParams.get('__clerk_db_jwt') ||
+          parsed.hash.match(/token=([^&]+)/)?.[1];
+        if (token) {
+          await setStoredWardToken(decodeURIComponent(token));
+          return verifyWardIdentity(baseUrl);
         }
       }
     } catch (authErr) {
@@ -166,8 +153,8 @@ export async function authenticateWardWithGoogle(options?: {
     }
   }
 
-  // 3. Fallback for development / browser popup: interactive prompt
-  if (typeof window !== 'undefined' && typeof window.prompt === 'function') {
+  // 3. Fallback for local development only: interactive prompt
+  if (env.environment === 'development' && typeof window !== 'undefined' && typeof window.prompt === 'function') {
     const entered = window.prompt(
       'Sign in with Google - Enter your Google email address:',
       'user@gmail.com'

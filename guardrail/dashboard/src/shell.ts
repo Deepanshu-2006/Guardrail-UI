@@ -1439,78 +1439,6 @@ export class DashboardShell {
       }
     }
 
-    // If caretaker is not authenticated, render a sleek, minimal, creative sign-in banner
-    if (!this.state.contactProfile?.isAuthenticated && this.mainContentEl) {
-      const authBanner = document.createElement('div');
-      authBanner.className = 'gd-unauth-header-banner';
-      authBanner.setAttribute('role', 'status');
-      authBanner.setAttribute('aria-label', 'Guest session notice');
-
-      const bannerLeft = document.createElement('div');
-      bannerLeft.className = 'gd-unauth-banner-left';
-
-      const badge = document.createElement('span');
-      badge.className = 'gd-unauth-pill-badge';
-
-      const lockIcon = document.createElement('span');
-      lockIcon.className = 'gd-unauth-badge-icon';
-      lockIcon.setAttribute('aria-hidden', 'true');
-      lockIcon.appendChild(createIcon('lock'));
-
-      const badgeText = document.createElement('span');
-      badgeText.textContent = 'Guest Mode';
-
-      badge.appendChild(lockIcon);
-      badge.appendChild(badgeText);
-
-      const textWrap = document.createElement('div');
-      textWrap.className = 'gd-unauth-text-wrap';
-
-      const title = document.createElement('span');
-      title.className = 'gd-unauth-title';
-      title.textContent = 'Sign in required';
-
-      const divider = document.createElement('span');
-      divider.className = 'gd-unauth-divider';
-      divider.setAttribute('aria-hidden', 'true');
-      divider.textContent = '·';
-
-      const message = document.createElement('span');
-      message.className = 'gd-unauth-pill-text';
-      message.textContent =
-        'Authenticate your account to connect with wards and review live approval requests';
-
-      textWrap.appendChild(title);
-      textWrap.appendChild(divider);
-      textWrap.appendChild(message);
-
-      bannerLeft.appendChild(badge);
-      bannerLeft.appendChild(textWrap);
-
-      const signInBtn = document.createElement('button');
-      signInBtn.type = 'button';
-      signInBtn.className = 'gd-unauth-banner-btn';
-
-      const btnLabel = document.createElement('span');
-      btnLabel.textContent = 'Sign In';
-
-      const btnArrow = document.createElement('span');
-      btnArrow.className = 'gd-unauth-btn-arrow';
-      btnArrow.setAttribute('aria-hidden', 'true');
-      btnArrow.innerHTML = '&rarr;';
-
-      signInBtn.appendChild(btnLabel);
-      signInBtn.appendChild(btnArrow);
-
-      signInBtn.addEventListener('click', () => {
-        this.openAuthModal();
-      });
-
-      authBanner.appendChild(bannerLeft);
-      authBanner.appendChild(signInBtn);
-      this.mainContentEl.appendChild(authBanner);
-    }
-
     // View 1: Overview
     const overviewSection = renderOverview({
       profile: this.state.contactProfile,
@@ -1775,22 +1703,7 @@ export class DashboardShell {
    * Updates optional top-header mock service badge in-place.
    */
   private updateHeaderStatusPill(): void {
-    if (!this.headerActionsEl) return;
-
-    const isMock = Boolean(
-      this.state.isMockService ||
-        (typeof this.apiClient?.isMockService === 'function' && this.apiClient.isMockService())
-    );
-    if (isMock) {
-      if (!this.mockBadgeEl) {
-        this.mockBadgeEl = document.createElement('span');
-        this.mockBadgeEl.className = 'gd-mock-service-badge';
-        this.mockBadgeEl.setAttribute('role', 'status');
-        this.mockBadgeEl.textContent = 'MOCK BACKEND';
-        this.mockBadgeEl.title = 'Connected to simulated or in-memory mock service. Not connected to a live pilot backend.';
-        this.headerActionsEl.appendChild(this.mockBadgeEl);
-      }
-    } else if (this.mockBadgeEl) {
+    if (this.mockBadgeEl) {
       this.mockBadgeEl.remove();
       this.mockBadgeEl = null;
     }
