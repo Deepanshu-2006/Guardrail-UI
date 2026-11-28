@@ -577,7 +577,7 @@ export function resolveEnvironmentConfig(
   return validation.config;
 }
 
-export const DEFAULT_PROD_DASHBOARD_URL = 'https://guardrail.app';
+export const DEFAULT_PROD_DASHBOARD_URL = 'https://guardrail-dashboard.onrender.com';
 
 /**
  * Resolves the trusted-contact dashboard base URL for pairing links and QR codes.

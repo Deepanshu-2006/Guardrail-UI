@@ -89,7 +89,8 @@ export function loadOidcTokenVerifierConfig(env: NodeJS.ProcessEnv = process.env
       issuerUrl.origin === 'null' || jwks.origin === 'null') {
     throw new Error('OIDC issuer and JWKS must be credential-free HTTPS URLs on the same host.');
   }
-  return Object.freeze({ issuer, audience, jwksUrl: jwks.href, roleClaim });
+  const defaultRole = (env.GUARDRAIL_OIDC_DEFAULT_ROLE?.trim() as ActorRole) || ActorRole.TRUSTED_CONTACT;
+  return Object.freeze({ issuer, audience, jwksUrl: jwks.href, roleClaim, defaultRole });
 }
 
 function parseRole(value: unknown, fallback?: ActorRole): ActorRole | undefined {
@@ -126,7 +127,10 @@ export class OidcTokenVerifier implements TokenVerifier {
         requiredClaims: ['sub', 'exp'],
         clockTolerance: (this.config as any).clockTolerance ?? 0,
       };
-      if (this.config.audience) {
+      if (
+        this.config.audience &&
+        !(this.config.issuer.includes('.clerk.accounts') && this.config.audience === this.config.issuer)
+      ) {
         verifyOptions.audience = this.config.audience;
       }
       const { payload } = await jwtVerify(token, this.getKey, verifyOptions);

@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     region: oregon
-    buildCommand: npm --prefix guardrail/extension ci && npm --prefix guardrail/server ci && npm --prefix guardrail/server run build
+    buildCommand: npm --prefix guardrail/extension ci --include=dev && npm --prefix guardrail/server ci --include=dev && npm --prefix guardrail/server run build
     startCommand: npm --prefix guardrail/server run start
     healthCheckPath: /ready
     envVars:
