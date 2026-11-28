@@ -359,6 +359,37 @@ export class PwaInstallManager {
     }
 
     // Desktop-to-Phone Handoff: scannable QR code & copy link
+    card.appendChild(
+      this.createPhoneHandoffBlock(
+        'Get Mobile App on Your Phone',
+        "Scan with your phone's camera to open Guardrail and add it to your Home Screen for lock-screen alerts."
+      )
+    );
+
+    return card;
+  }
+
+  /**
+   * Renders a compact Overview card telling caretakers they can install the Phone PWA
+   * to get lock-screen notifications and decide on requests directly from their phone.
+   */
+  public renderDesktopPhonePromoCard(): HTMLElement {
+    const card = document.createElement('section');
+    card.className = 'gd-card gd-overview-phone-card gd-scroll-reveal';
+    card.setAttribute('aria-label', 'Install Phone PWA for Lock-Screen Notifications');
+
+    const block = this.createPhoneHandoffBlock(
+      'Get Lock-Screen Alerts on Your Phone',
+      'Install the Guardrail Phone PWA to receive lock-screen notifications and approve or reject requests directly from your phone.'
+    );
+    card.appendChild(block);
+    return card;
+  }
+
+  /**
+   * Builds the shared QR code + Copy App Link handoff block used in Overview and Settings.
+   */
+  private createPhoneHandoffBlock(titleText: string, descriptionText: string): HTMLElement {
     const handoffUrl = this.resolveMobileAppUrl();
     const handoffEl = document.createElement('div');
     handoffEl.className = 'gd-pwa-handoff';
@@ -367,17 +398,14 @@ export class PwaInstallManager {
         <div class="gd-pwa-handoff-qr-loading">QR</div>
       </div>
       <div class="gd-pwa-handoff-info">
-        <div class="gd-pwa-handoff-title">Get Mobile App on Your Phone</div>
-        <p class="gd-pwa-handoff-desc">
-          Scan with your phone's camera to open Guardrail and add it to your Home Screen for lock-screen alerts.
-        </p>
+        <div class="gd-pwa-handoff-title">${titleText}</div>
+        <p class="gd-pwa-handoff-desc">${descriptionText}</p>
         <div class="gd-pwa-handoff-actions">
           <button type="button" class="gd-pwa-handoff-copy-btn">Copy App Link</button>
           <span class="gd-pwa-handoff-url">${handoffUrl}</span>
         </div>
       </div>
     `;
-    card.appendChild(handoffEl);
 
     const qrContainer = handoffEl.querySelector<HTMLElement>('.gd-pwa-handoff-qr');
     if (qrContainer && typeof QRCode?.toString === 'function') {
@@ -412,7 +440,7 @@ export class PwaInstallManager {
       });
     }
 
-    return card;
+    return handoffEl;
   }
 
   /**

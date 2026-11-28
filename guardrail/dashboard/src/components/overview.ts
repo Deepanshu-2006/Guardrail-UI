@@ -16,6 +16,7 @@
 
 import { ApprovalRequest, ApprovalStatus, TrustedContactProfile, ViewStatus } from '../types.js';
 import { createIcon, setAnimatedHeading } from './icons.js';
+import { PwaInstallManager } from './pwa-install-banner.js';
 import { createMergedGreetingWidget } from './pixel-scenery.js';
 import {
   attachInteractiveHeadingSprings,
@@ -1310,6 +1311,9 @@ export function renderOverview(props: OverviewProps): HTMLElement {
   colSecondary.className = 'gd-overview-col-secondary';
   colSecondary.appendChild(wardOversightSection);
   colSecondary.appendChild(callout);
+  if (!PwaInstallManager.getInstance().isStandalone()) {
+    colSecondary.appendChild(PwaInstallManager.getInstance().renderDesktopPhonePromoCard());
+  }
   colSecondary.appendChild(createActivitySconceProp());
 
   mainGrid.appendChild(colPrimary);
