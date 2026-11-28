@@ -148,7 +148,7 @@ export function extractPageContext(action: GuardrailAction): {
   return {
     url: action.page?.url,
     pathname,
-    domain: domain || action.page?.domain,
+    domain: domain || (action.page as { domain?: string } | undefined)?.domain,
     title: action.page?.title,
     isSecureContext: action.page?.isSecureContext,
   };

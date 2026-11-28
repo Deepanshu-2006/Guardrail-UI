@@ -76,8 +76,6 @@ export function createPersistentApprovalService(options: PersistentApprovalServi
  */
 function wrapServiceWithEventHub(service: ApprovalService, pushService?: PushNotificationService): ApprovalService {
   const origCreate = service.createRequest.bind(service);
-  const origApprove = service.approveRequest.bind(service);
-  const origReject = service.rejectRequest.bind(service);
   const origCancel = service.cancelRequest.bind(service);
   const origSubmitDecision = service.submitDecision.bind(service);
 
@@ -116,7 +114,7 @@ function wrapServiceWithEventHub(service: ApprovalService, pushService?: PushNot
         status: resolved.status,
         decidedBy: resolved.decision?.decidedBy,
         decidedAt: resolved.decision?.decidedAt,
-        decisionReason: resolved.decision?.reason,
+        decisionReason: resolved.decision?.decisionReason,
         timestamp: resolved.decision?.decidedAt || new Date().toISOString(),
         request: resolved,
       });

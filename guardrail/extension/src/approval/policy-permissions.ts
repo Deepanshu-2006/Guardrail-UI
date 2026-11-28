@@ -32,22 +32,11 @@
 
 import { ResponseAction } from '../types/response.js';
 import { RiskPolicyId } from '../types/policy.js';
-import {
-  CURRENT_ARCHITECTURE_POLICY_VERSION,
-  CURRENT_ARCHITECTURE_SCHEMA_VERSION,
-  GuardrailPolicyConfig,
-  PolicyConfigValidationErrorDetail,
-} from '../types/config.js';
-import {
-  DEFAULT_GUARDRAIL_POLICY_CONFIG,
-  validatePolicyConfig,
-} from '../config/schema.js';
+import { GuardrailPolicyConfig } from '../types/config.js';
 import {
   ActorRole,
   AuthContext,
   TrustedContact,
-  TrustedContactRegistry,
-  TrustedContactStatus,
 } from './authorization.js';
 
 // =============================================================================
@@ -401,7 +390,7 @@ export function extractTrustedContactPolicySummary(
   const destructive = ResponseAction.PROTECT;
   const payment = findDecision(RiskPolicyId.CONTROLLED_PAYMENT);
   const boundary = ResponseAction.PROTECT;
-  const sensitiveData = findDecision(RiskPolicyId.FORM_SUBMISSION);
+  const sensitiveData = findDecision(RiskPolicyId.AUTHENTICATION_BOUNDARY);
   const externalNav = findDecision(RiskPolicyId.EXTERNAL_NAVIGATION);
 
   return Object.freeze({
@@ -602,14 +591,14 @@ export function assertCanAdministerPolicy(
   }
 
   // Separation of duties: Trusted contact role can NEVER administer policy
-  if (authContext.role === ActorRole.TRUSTED_CONTACT || authContext.role === 'TRUSTED_CONTACT') {
+  if (authContext.role === ActorRole.TRUSTED_CONTACT) {
     throw new PolicyAdministrationDeniedError(
       'Trusted contacts hold zero policy administration authority. Policy settings belong exclusively to the protected user.'
     );
   }
 
   // Admin cannot override ward policy sovereignty
-  if (authContext.role === ActorRole.ADMIN || authContext.role === 'ADMIN') {
+  if (authContext.role === ActorRole.ADMIN) {
     throw new PolicyAdministrationDeniedError(
       'Administrative override of user protection policy is prohibited. Policy authority belongs exclusively to the ward.'
     );

@@ -75,7 +75,6 @@ let activeEscapeHandler: ((e: KeyboardEvent) => void) | null = null;
 let activeTabTrapHandler: ((e: KeyboardEvent) => void) | null = null;
 let previousActiveElement: HTMLElement | null = null;
 let currentModalProps: DownloadWarningModalProps | null = null;
-let currentHost: HTMLElement | null = null;
 let currentShadow: ShadowRoot | null = null;
 let currentContext: DownloadSecurityContext | null = null;
 let currentViewState: DownloadModalViewState = 'warning';
@@ -110,7 +109,6 @@ export function dismissDownloadWarningModal(): void {
 
   const onDismissCb = currentModalProps?.onDismiss;
 
-  currentHost = null;
   currentShadow = null;
   currentModalProps = null;
   currentContext = null;
@@ -228,7 +226,7 @@ export function updateDownloadModalLifecycle(
           guidanceTitle.textContent = '🛡️ How to Safely Inspect This Completed File';
         }
         if (guidanceList) {
-          guidanceList.children = [];
+          guidanceList.innerHTML = '';
           const steps = [
             '1. Do not double-click or open the file directly from your browser shelf.',
             '2. Open your computer\'s Downloads folder to view the file without executing it.',
@@ -301,7 +299,6 @@ export function showDownloadWarningModal(props: DownloadWarningModalProps): () =
   host.id = DOWNLOAD_HOST_ELEMENT_ID;
   host.style.position = 'relative';
   host.style.zIndex = '2147483647';
-  currentHost = host;
 
   // 4. Attach an isolated Shadow Root
   const shadow = host.attachShadow({ mode: 'open' });

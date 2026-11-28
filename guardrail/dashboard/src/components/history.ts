@@ -27,9 +27,9 @@
  */
 
 import { ApprovalRequest, ApprovalStatus, RequestFilters, ViewStatus } from '../types.js';
-import { formatTimestamp, getRiskLevelExplanation } from './detail.js';
+import { getRiskLevelExplanation } from './detail.js';
 import { filterRequests, renderFilterBar, renderFilterEmptyState, renderWardSwitcher } from './filters.js';
-import { populateWardAvatar, setAnimatedHeading } from './icons.js';
+import { setAnimatedHeading } from './icons.js';
 import { attachInteractiveHeadingSprings, createHistoryPocketWatchProp } from './interactive-props.js';
 import { createMergedGreetingWidget } from './pixel-scenery.js';
 

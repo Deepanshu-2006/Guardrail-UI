@@ -22,7 +22,6 @@ import {
   ConfigHealthStatus,
   GuardrailPolicyConfig,
   OperationalTimeouts,
-  PolicyConfigValidationErrorDetail,
   RiskThresholdSettings,
 } from '../types/config.js';
 import { ResponseAction } from '../types/response.js';
@@ -39,7 +38,6 @@ import {
 import { resolveEnvironmentConfig } from '../config/environment.js';
 import { getStoredWardToken } from '../approval/auth-manager.js';
 import { evaluateProtectionStatus } from '../onboarding/state.js';
-import { ProtectionStatusReport } from '../onboarding/types.js';
 import {
   ProtectionSettingsProps,
   ProtectionSettingsState,
@@ -157,8 +155,8 @@ export class ProtectionSettingsController {
     policyId: RiskPolicyId,
     changes: { enabled?: boolean; decision?: ResponseAction }
   ): boolean {
-    const draft = deepCloneConfig(this.state.draftConfig);
-    const ruleIndex = draft.policies.findIndex((p) => p.id === policyId);
+    const draft = deepCloneConfig(this.state.draftConfig) as any;
+    const ruleIndex = draft.policies.findIndex((p: any) => p.id === policyId);
     if (ruleIndex === -1) {
       return false;
     }
@@ -208,7 +206,7 @@ export class ProtectionSettingsController {
    * Updates operational risk threshold settings.
    */
   public updateThresholds(thresholds: Partial<RiskThresholdSettings>): void {
-    const draft = deepCloneConfig(this.state.draftConfig);
+    const draft = deepCloneConfig(this.state.draftConfig) as any;
     draft.thresholds = {
       ...draft.thresholds,
       ...thresholds,
@@ -229,7 +227,7 @@ export class ProtectionSettingsController {
 
     const presetThresholds = SENSITIVITY_PRESETS[preset];
     if (presetThresholds) {
-      const draft = deepCloneConfig(this.state.draftConfig);
+      const draft = deepCloneConfig(this.state.draftConfig) as any;
       draft.thresholds = { ...presetThresholds };
       this.applyDraftChanges(draft, preset);
     }
@@ -239,7 +237,7 @@ export class ProtectionSettingsController {
    * Updates operational timeouts (approvalTtlSeconds, dashboardPollIntervalMs).
    */
   public updateOperationalTimeouts(timeouts: Partial<OperationalTimeouts>): void {
-    const draft = deepCloneConfig(this.state.draftConfig);
+    const draft = deepCloneConfig(this.state.draftConfig) as any;
     draft.timeouts = {
       ...draft.timeouts,
       ...timeouts,
@@ -260,7 +258,7 @@ export class ProtectionSettingsController {
       return { success: false, error: `Invalid domain format: "${domain}". Expected valid hostname (e.g. "example.com").` };
     }
 
-    const draft = deepCloneConfig(this.state.draftConfig);
+    const draft = deepCloneConfig(this.state.draftConfig) as any;
     if (draft.trustedDomains.includes(normalized)) {
       return { success: false, error: `Domain "${normalized}" is already in the trusted list.` };
     }
@@ -275,12 +273,12 @@ export class ProtectionSettingsController {
    */
   public removeTrustedDomain(domain: string): boolean {
     const normalized = domain.trim().toLowerCase();
-    const draft = deepCloneConfig(this.state.draftConfig);
+    const draft = deepCloneConfig(this.state.draftConfig) as any;
     if (!draft.trustedDomains.includes(normalized)) {
       return false;
     }
 
-    draft.trustedDomains = draft.trustedDomains.filter((d) => d !== normalized);
+    draft.trustedDomains = (draft.trustedDomains as string[]).filter((d) => d !== normalized);
     this.applyDraftChanges(draft);
     return true;
   }

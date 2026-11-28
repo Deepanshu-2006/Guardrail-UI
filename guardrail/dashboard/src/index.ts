@@ -323,7 +323,7 @@ if (typeof document !== 'undefined') {
           relationshipLabel: 'Authorized Contact',
         })
       : null;
-    const apiClient = tokenProvider ? new ApprovalApiClient({
+    const apiClient = effectiveToken ? new ApprovalApiClient({
       baseUrl: envConfig.apiBaseUrl,
       environment: envConfig.environment,
       serviceType: 'live',
@@ -500,7 +500,7 @@ if (typeof document !== 'undefined') {
             activeUser?.imageUrl ||
             (activeUser as any)?.image_url ||
             activeUser?.externalAccounts?.[0]?.imageUrl ||
-            activeUser?.externalAccounts?.[0]?.avatarUrl;
+            (activeUser?.externalAccounts?.[0] as any)?.avatarUrl;
           const userAvatar = storedAvatar || (rawClerkImg && !isDefaultAvatar(rawClerkImg) ? rawClerkImg : undefined);
           if (userAvatar && typeof localStorage !== 'undefined') {
             localStorage.setItem('guardrail_user_avatar', userAvatar);
@@ -701,7 +701,7 @@ if (typeof document !== 'undefined') {
                 redirectUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
                 afterSignInUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
                 afterSignUpUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
-              },
+              } as any,
               async (to: string) => {
                 // Intercept navigation to prevent Clerk from navigating away to external accounts.dev signInUrl!
                 if (typeof window !== 'undefined' && to && !to.includes('accounts.dev')) {

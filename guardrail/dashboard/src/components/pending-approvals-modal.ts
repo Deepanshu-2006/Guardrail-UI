@@ -9,7 +9,7 @@
 
 import { ApprovalRequest, RiskLevel, ViewStatus } from '../types.js';
 import { renderWardSwitcher } from './filters.js';
-import { createIcon, populateWardAvatar } from './icons.js';
+import { createIcon } from './icons.js';
 import { formatWardDisplayName } from './overview.js';
 import { WardSummary } from './wards-control-modal.js';
 

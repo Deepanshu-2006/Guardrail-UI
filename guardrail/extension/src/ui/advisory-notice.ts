@@ -31,7 +31,6 @@ export interface AdvisoryNoticeProps {
 export const ADVISORY_HOST_ELEMENT_ID = 'guardrail-advisory-notice-host';
 
 let activeDismissTimer: any = null;
-let currentAdvisoryHost: HTMLElement | null = null;
 
 /**
  * Checks whether the Guardrail advisory notice is currently present in the DOM.
@@ -52,7 +51,6 @@ export function dismissAdvisoryNotice(): void {
   if (existingHost) {
     existingHost.remove();
   }
-  currentAdvisoryHost = null;
 }
 
 /**
@@ -88,7 +86,6 @@ export function showAdvisoryNotice(props: AdvisoryNoticeProps): () => void {
   host.style.right = '24px';
   host.style.zIndex = '2147483646'; // 1 below modal
   host.style.pointerEvents = 'none'; // CRITICAL: Non-blocking on the page
-  currentAdvisoryHost = host;
 
   // 2. Attach Shadow DOM
   const shadow = host.attachShadow({ mode: 'open' });

@@ -26,12 +26,9 @@ import {
 } from '../approval/submit-operation.js';
 import { checkPayloadForSensitiveFields, ApprovalApiClient } from '../approval/client.js';
 import { getStoredWardToken, verifyWardIdentity, syncWardIdentityToBackend } from '../approval/auth-manager.js';
-import { resolveEnvironmentConfig } from '../config/environment.js';
 import { ApprovalStatusSyncClient } from '../approval/sync-client.js';
 import { validateApprovalRequestId } from '../approval/model.js';
 import {
-  ApprovalStatus,
-  GuardrailCancelApprovalRequestMessage,
   GuardrailCancelApprovalRequestResponse,
   GuardrailGetApprovalStatusResponse,
 } from '../types/approval.js';
@@ -573,8 +570,8 @@ export async function handleBackgroundApprovalCancellation(
       requestId: rawId,
       isAuthoritative: true,
       error: {
-        code: result.error?.code || 'CANCELLATION_FAILED',
-        message: result.error?.message || 'Failed to cancel approval request.',
+        code: (result as { error?: { code?: string; message?: string } }).error?.code || 'CANCELLATION_FAILED',
+        message: (result as { error?: { code?: string; message?: string } }).error?.message || 'Failed to cancel approval request.',
         statusCode: result.statusCode,
       },
     };
@@ -735,7 +732,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
         .then((response) => {
           sendResponse(response);
         })
-        .catch((err) => {
+        .catch((_err) => {
           sendResponse({
             success: false,
             actionId: typeof raw.actionId === 'string' ? raw.actionId : '',
@@ -756,7 +753,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
         .then((response) => {
           sendResponse(response);
         })
-        .catch((err) => {
+        .catch((_err) => {
           sendResponse({
             success: false,
             requestId: typeof raw.requestId === 'string' ? raw.requestId : '',
@@ -776,7 +773,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
         .then((response) => {
           sendResponse(response);
         })
-        .catch((err) => {
+        .catch((_err) => {
           sendResponse({
             success: false,
             requestId: typeof raw.requestId === 'string' ? raw.requestId : '',
@@ -866,7 +863,7 @@ if (typeof chrome !== 'undefined' && chrome.runtime) {
 
     // 5. Backward-compatible handler for legacy TEST_ACTION messages
     if (raw.type === 'TEST_ACTION') {
-      const testMsg = message as TestActionMessage;
+      void (message as TestActionMessage);
       console.log(
         '%c[Guardrail Background]%c Received legacy TEST_ACTION:',
         'color: #10b981; font-weight: bold;',

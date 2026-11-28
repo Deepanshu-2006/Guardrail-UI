@@ -898,7 +898,7 @@ function playDinosaurRoarSfx(pitchScale = 1): void {
 
     lowWarmth.type = 'lowpass';
     lowWarmth.frequency.setValueAtTime(1750, now);
-    lowWarmth.exponentialRampToValueAtTime(620, now + 1.22);
+    lowWarmth.frequency.exponentialRampToValueAtTime(620, now + 1.22);
 
     gain.gain.setValueAtTime(0.0001, now);
     gain.gain.linearRampToValueAtTime(0.145, now + 0.11);
@@ -1744,7 +1744,6 @@ export function createLanternFirefliesOverlay(): HTMLElement {
     let cursorY = -999;
     let clock = 0;
     let lastTs = 0;
-    let rafId: number | null = null;
 
     const onMove = (e: MouseEvent) => {
       cursorX = e.clientX;
@@ -1755,7 +1754,6 @@ export function createLanternFirefliesOverlay(): HTMLElement {
     const step = (ts: number) => {
       if (typeof document !== 'undefined' && !document.contains(overlay)) {
         window.removeEventListener('mousemove', onMove);
-        rafId = null;
         return;
       }
       const dt = lastTs ? Math.min(0.04, (ts - lastTs) / 1000) : 0.016;
@@ -1799,9 +1797,9 @@ export function createLanternFirefliesOverlay(): HTMLElement {
           f.el.style.top = `${f.y.toFixed(1)}px`;
         }
       }
-      rafId = requestAnimationFrame(step);
+      requestAnimationFrame(step);
     };
-    rafId = requestAnimationFrame(step);
+    requestAnimationFrame(step);
   }
 
   return overlay;
@@ -11545,7 +11543,7 @@ export function createSettingsCabinetClockworkOverlay(): HTMLElement {
 
     if (!document.querySelector('#view-settings.active') && !active) {
       deploy = 0;
-      notes.length = 0;
+      chimeNotes.length = 0;
       ctx.clearRect(0, 0, width, height);
       rafId = null;
       lastTs = 0;

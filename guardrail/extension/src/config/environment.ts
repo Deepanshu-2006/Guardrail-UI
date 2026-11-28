@@ -24,6 +24,7 @@
  */
 
 declare const __GUARDRAIL_API_BASE_URL__: string;
+declare const process: { env?: Record<string, string | undefined> } | undefined;
 
 export type AppEnvironment = 'development' | 'pilot' | 'test' | 'production';
 

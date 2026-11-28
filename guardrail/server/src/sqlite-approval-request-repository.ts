@@ -7,6 +7,7 @@ import {
   ApprovalRequest,
   ApprovalStatus,
 } from '../../extension/src/types/approval.js';
+import { RiskLevel } from '../../extension/src/types/risk.js';
 import {
   ApprovalBindingConflictError,
   ApprovalBindingReassignmentError,

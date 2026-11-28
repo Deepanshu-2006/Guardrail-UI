@@ -408,10 +408,11 @@ export function evaluatePhishingIndicators(
   if (context.faviconUrl && pageRegDomain && !isLocalhost) {
     const iconParsed = normalizeUrlComponents(context.faviconUrl);
     if (iconParsed?.hostname) {
-      const iconRegDomain = iconParsed.registrableDomain || extractDomainParts(iconParsed.hostname).registrableDomain;
+      const iconHost = iconParsed.hostname;
+      const iconRegDomain = iconParsed.registrableDomain || extractDomainParts(iconHost).registrableDomain;
       for (const brand of RECOGNIZED_BRANDS) {
         const isBrandAsset =
-          brand.assetDomains?.some((ad) => iconParsed.hostname.endsWith(ad)) ||
+          brand.assetDomains?.some((ad) => iconHost.endsWith(ad)) ||
           brand.legitimateDomains.some((ld) => iconRegDomain === ld);
 
         const isPageLegit = brand.legitimateDomains.some((ld) => pageRegDomain === ld);

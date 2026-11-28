@@ -31,9 +31,7 @@ export interface PendingApprovalPillOptions {
   onDismiss?: () => void;
 }
 
-let currentPillHost: HTMLElement | null = null;
 let currentPillShadow: ShadowRoot | null = null;
-let currentPillOptions: PendingApprovalPillOptions | null = null;
 
 /**
  * Checks whether the pending approval floating pill is currently active in the DOM.
@@ -50,9 +48,7 @@ export function dismissPendingApprovalPill(): void {
   if (existingHost) {
     existingHost.remove();
   }
-  currentPillHost = null;
   currentPillShadow = null;
-  currentPillOptions = null;
 }
 
 /**
@@ -60,7 +56,6 @@ export function dismissPendingApprovalPill(): void {
  */
 export function showPendingApprovalPill(options: PendingApprovalPillOptions): () => void {
   dismissPendingApprovalPill();
-  currentPillOptions = options;
 
   if (typeof document === 'undefined') return dismissPendingApprovalPill;
 
@@ -70,7 +65,6 @@ export function showPendingApprovalPill(options: PendingApprovalPillOptions): ()
   host.style.bottom = '22px';
   host.style.right = '22px';
   host.style.zIndex = '2147483646'; // Sits right below modal
-  currentPillHost = host;
 
   const shadow = host.attachShadow({ mode: 'open' });
   currentPillShadow = shadow;

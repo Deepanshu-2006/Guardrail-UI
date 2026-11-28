@@ -74,8 +74,8 @@ try {
   const ward = api(server.address.port, 'synthetic-ward-token');
   const contact = api(server.address.port, 'synthetic-contact-token');
   const identity = await contact.getVerifiedIdentity();
-  assert.equal(identity.success, true);
   if (!identity.success) throw new Error(identity.error.message);
+  assert.equal(identity.success, true);
   assert.deepEqual(identity.data, { actorId: contactId, role: ActorRole.TRUSTED_CONTACT },
     'identity discovery returns only the authenticated server-mapped identity');
 
@@ -108,26 +108,27 @@ try {
   assert.equal(unauthenticatedRequest.status, 401, 'approval API rejects unauthenticated requests');
 
   const inviteResult = await ward.createInvitation({ recipientActorId: contactId, relationshipLabel: 'Synthetic reviewer' });
-  assert.equal(inviteResult.success, true);
   if (!inviteResult.success) throw new Error(inviteResult.error.message);
+  assert.equal(inviteResult.success, true);
   assert.equal(inviteResult.data.status, 'PENDING');
   assert.equal(inviteResult.data.deliveryStatus, 'NOT_CONFIGURED', 'missing Resend configuration is reported accurately');
-  assert.match(inviteResult.data.code ?? '', /^\d{4}-\d{4}$/);
+  const inviteCode = inviteResult.data.code ?? '';
+  assert.match(inviteCode, /^\d{4}-\d{4}$/);
   assert.equal(inviteResult.data.recipientActorId, contactId);
   assert.notEqual(contactId, otherContactId);
   assert.equal((await ward.createInvitation({ recipientActorId: outsiderId })).success, false,
     'a normal user identity cannot be designated as a trusted-contact recipient');
   assert.equal(ward.getServiceType(), 'live', 'persistent HTTP API identifies as live service');
-  const leakedInvitation = await contact.getInvitation(inviteResult.data.code);
+  const leakedInvitation = await contact.getInvitation(inviteCode);
   assert.equal(leakedInvitation.success, true, 'the intended verified recipient may preview the invitation');
   const otherContact = api(server.address.port, 'synthetic-other-contact-token');
-  assert.equal((await otherContact.getInvitation(inviteResult.data.code)).success, false, 'another trusted contact cannot preview a targeted invitation');
-  assert.equal((await otherContact.acceptInvitation(inviteResult.data.code)).success, false, 'another trusted contact cannot accept a targeted invitation');
+  assert.equal((await otherContact.getInvitation(inviteCode)).success, false, 'another trusted contact cannot preview a targeted invitation');
+  assert.equal((await otherContact.acceptInvitation(inviteCode)).success, false, 'another trusted contact cannot accept a targeted invitation');
   const outsiderBeforeRestart = api(server.address.port, 'synthetic-outsider-token');
-  assert.equal((await outsiderBeforeRestart.getInvitation(inviteResult.data.code)).success, false, 'unrelated user cannot preview a targeted invitation');
-  assert.equal((await outsiderBeforeRestart.acceptInvitation(inviteResult.data.code)).success, false, 'unrelated user cannot accept an invitation');
+  assert.equal((await outsiderBeforeRestart.getInvitation(inviteCode)).success, false, 'unrelated user cannot preview a targeted invitation');
+  assert.equal((await outsiderBeforeRestart.acceptInvitation(inviteCode)).success, false, 'unrelated user cannot accept an invitation');
 
-  const accepted = await contact.acceptInvitation(inviteResult.data.code);
+  const accepted = await contact.acceptInvitation(inviteCode);
   if (!accepted.success) throw new Error(accepted.error.message);
   assert.equal(accepted.data.contact.status, 'ACTIVE');
   assert.equal(accepted.data.invitation.recipientActorId, contactId);
@@ -142,16 +143,16 @@ try {
   const contactAfterRestart = api(server.address.port, 'synthetic-contact-token');
   const outsiderAfterRestart = api(server.address.port, 'synthetic-outsider-token');
   const contacts = await wardAfterRestart.listTrustedContacts();
-  assert.equal(contacts.success, true);
   if (!contacts.success) throw new Error(contacts.error.message);
+  assert.equal(contacts.success, true);
   assert.equal(contacts.data.length, 1);
   const invitationList = await wardAfterRestart.listInvitations();
-  assert.equal(invitationList.success, true);
   if (!invitationList.success) throw new Error(invitationList.error.message);
+  assert.equal(invitationList.success, true);
   assert.equal(invitationList.data[0]?.status, 'ACCEPTED');
   const outsiderInvitations = await outsiderAfterRestart.listInvitations();
-  assert.equal(outsiderInvitations.success, true);
   if (!outsiderInvitations.success) throw new Error(outsiderInvitations.error.message);
+  assert.equal(outsiderInvitations.success, true);
   assert.equal(outsiderInvitations.data.length, 0, 'invitation list is scoped to authenticated owner');
   const unauthorizedRevoke = await outsiderAfterRestart.revokeInvitation(invitationList.data[0]!.id);
   assert.equal(unauthorizedRevoke.success, false, 'another user cannot revoke the issuer invitation');
@@ -161,25 +162,25 @@ try {
     actionType: ActionType.CLICK, riskLevel: RiskLevel.HIGH, riskReasons: ['Synthetic test only'],
     origin: 'https://example.test', hostname: 'example.test',
   });
-  assert.equal(created.success, true);
   if (!created.success) throw new Error(created.error.message);
+  assert.equal(created.success, true);
   assert.equal(created.data.status, ApprovalStatus.PENDING);
 
   const pending = await contactAfterRestart.listPendingApprovals();
-  assert.equal(pending.success, true);
   if (!pending.success) throw new Error(pending.error.message);
+  assert.equal(pending.success, true);
   assert.equal(pending.data.length, 1);
   assert.equal(pending.data[0]?.id, created.data.id);
   const outsiderPending = await outsiderAfterRestart.listPendingApprovals();
   assert.equal(outsiderPending.success, false, 'non-reviewer role cannot use the reviewer queue endpoint');
 
   const decision = await contactAfterRestart.submitDecision(created.data.id, { decision: 'APPROVED' });
-  assert.equal(decision.success, true);
   if (!decision.success) throw new Error(decision.error.message);
+  assert.equal(decision.success, true);
   assert.equal(decision.data.status, ApprovalStatus.APPROVED);
   const persisted = await wardAfterRestart.getApprovalRequest(created.data.id);
-  assert.equal(persisted.success, true);
   if (!persisted.success) throw new Error(persisted.error.message);
+  assert.equal(persisted.success, true);
   assert.equal(persisted.data.status, ApprovalStatus.APPROVED);
   const outsiderRecord = await outsiderAfterRestart.getApprovalRequest(created.data.id);
   assert.equal(outsiderRecord.success, false, 'unrelated user cannot retrieve an approval by its identifier');
@@ -189,42 +190,42 @@ try {
     actionType: ActionType.CLICK, riskLevel: RiskLevel.HIGH, riskReasons: ['Synthetic test only'],
     origin: 'https://example.test', hostname: 'example.test',
   });
-  assert.equal(rejectedRequest.success, true);
   if (!rejectedRequest.success) throw new Error(rejectedRequest.error.message);
+  assert.equal(rejectedRequest.success, true);
   const rejection = await contactAfterRestart.submitDecision(rejectedRequest.data.id, { decision: 'REJECTED' });
-  assert.equal(rejection.success, true);
   if (!rejection.success) throw new Error(rejection.error.message);
+  assert.equal(rejection.success, true);
   assert.equal(rejection.data.status, ApprovalStatus.REJECTED);
 
   const expiring = await wardAfterRestart.createInvitation({ recipientActorId: otherContactId, ttlMs: 1 });
-  assert.equal(expiring.success, true);
   if (!expiring.success) throw new Error(expiring.error.message);
+  assert.equal(expiring.success, true);
   await new Promise((resolve) => setTimeout(resolve, 5));
   const invitationStates = await wardAfterRestart.listInvitations();
-  assert.equal(invitationStates.success, true);
   if (!invitationStates.success) throw new Error(invitationStates.error.message);
+  assert.equal(invitationStates.success, true);
   assert.equal(invitationStates.data.find((item) => item.id === expiring.data.id)?.status, 'EXPIRED');
   assert.equal(invitationStates.data.find((item) => item.id === expiring.data.id)?.expiredAt,
     invitationStates.data.find((item) => item.id === expiring.data.id)?.expiresAt,
     'expiration timestamp is persisted with the invitation');
   const otherContactAfterRestart = api(server.address.port, 'synthetic-other-contact-token');
-  const expiredAccept = await otherContactAfterRestart.acceptInvitation(expiring.data.code);
+  const expiredAccept = await otherContactAfterRestart.acceptInvitation(expiring.data.code ?? '');
   assert.equal(expiredAccept.success, false, 'expired invitation cannot be accepted');
   const revoked = await wardAfterRestart.createInvitation({ recipientActorId: otherContactId });
-  assert.equal(revoked.success, true);
   if (!revoked.success) throw new Error(revoked.error.message);
+  assert.equal(revoked.success, true);
   const revokedResult = await wardAfterRestart.revokeInvitation(revoked.data.id);
-  assert.equal(revokedResult.success, true);
   if (!revokedResult.success) throw new Error(revokedResult.error.message);
+  assert.equal(revokedResult.success, true);
   assert.equal(revokedResult.data.status, 'REVOKED');
   assert.ok(revokedResult.data.revokedAt, 'invitation revocation timestamp is returned');
-  const revokedAccept = await otherContactAfterRestart.acceptInvitation(revoked.data.code);
+  const revokedAccept = await otherContactAfterRestart.acceptInvitation(revoked.data.code ?? '');
   assert.equal(revokedAccept.success, false, 'revoked invitation cannot be accepted');
 
   const duplicateInvite = await wardAfterRestart.createInvitation({ recipientActorId: contactId });
-  assert.equal(duplicateInvite.success, true);
   if (!duplicateInvite.success) throw new Error(duplicateInvite.error.message);
-  assert.equal((await contactAfterRestart.acceptInvitation(duplicateInvite.data.code)).success, false,
+  assert.equal(duplicateInvite.success, true);
+  assert.equal((await contactAfterRestart.acceptInvitation(duplicateInvite.data.code ?? '')).success, false,
     'a second invitation cannot create a duplicate active relationship');
 
   const pendingAfterRevocation = await wardAfterRestart.createApprovalRequest({
@@ -247,8 +248,8 @@ try {
     auditDb.close();
   }
   const noLongerAssigned = await contactAfterRestart.listPendingApprovals();
-  assert.equal(noLongerAssigned.success, true);
   if (!noLongerAssigned.success) throw new Error(noLongerAssigned.error.message);
+  assert.equal(noLongerAssigned.success, true);
   assert.equal(noLongerAssigned.data.length, 0, 'revoked reviewer immediately loses queue access');
   if (pendingAfterRevocation.success) {
     assert.equal((await contactAfterRestart.submitDecision(pendingAfterRevocation.data.id, { decision: 'APPROVED' })).success, false,
@@ -261,7 +262,7 @@ try {
 
   // Verify brute-force attempt rate limit on /api/v1/invitations/accept
   for (let attempt = 0; attempt < 8; attempt++) {
-    const failRes = await fetch(`http://127.0.0.1:${server.address.port}/api/v1/invitations/accept`, {
+    const failRes: Response = await fetch(`http://127.0.0.1:${server.address.port}/api/v1/invitations/accept`, {
       method: 'POST',
       headers: { Authorization: 'Bearer synthetic-outsider-token', 'Content-Type': 'application/json' },
       body: JSON.stringify({ code: 'bad' }),

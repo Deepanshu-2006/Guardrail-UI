@@ -27,7 +27,6 @@ import { getStoredWardToken } from '../approval/auth-manager.js';
 import { ProtectionSettingsController } from './controller.js';
 import {
   ProtectionSettingsProps,
-  ProtectionSettingsState,
   SensitivityPreset,
 } from './types.js';
 
@@ -36,7 +35,7 @@ let activePollingTimer: ReturnType<typeof setInterval> | null = null;
 
 export function renderProtectionSettings(
   controller: ProtectionSettingsController,
-  props: ProtectionSettingsProps = {}
+  _props: ProtectionSettingsProps = {}
 ): HTMLElement {
   const container = document.createElement('div');
   container.className = 'gd-settings-container';

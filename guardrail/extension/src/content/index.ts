@@ -367,7 +367,7 @@ function startWaitingStatusPolling(requestId: string, action: GuardrailAction): 
         handleAuthoritativeApprovalResolution(requestId, action, terminalStatus, result.request);
       },
 
-      onReconnecting: (attempt, maxAttempts, error) => {
+      onReconnecting: (attempt, maxAttempts, _error) => {
         console.warn(`[Guardrail UI] Real-time sync reconnecting (attempt ${attempt}/${maxAttempts})...`);
         if (activeApprovalSession && (activeApprovalSession.status === 'pending' || activeApprovalSession.status === 'under_review')) {
           updateWaitingScreenStatus(activeApprovalSession.status, {
@@ -392,7 +392,7 @@ function startWaitingStatusPolling(requestId: string, action: GuardrailAction): 
         }
       },
 
-      onError: (error, result) => {
+      onError: (error, _result) => {
         console.warn('[Guardrail UI] Real-time sync connection notice:', error?.message);
         // Fallback: poll via background service worker to bypass cross-origin/mixed-content limitations
         void dispatchGetApprovalStatusToBackground(requestId, action.id).then((bgResponse) => {
@@ -476,7 +476,7 @@ function handleCloseWaiting(
     `[Guardrail UI] Waiting modal closed (minimized to floating pill). Approval request [${activeApprovalSession?.requestId || action.id}] remains PENDING and action held.`
   );
   showPendingApprovalPill({
-    domain: action.page?.domain || (typeof window !== 'undefined' ? window.location.hostname : 'External Domain'),
+    domain: (action.page as { domain?: string; hostname?: string } | undefined)?.domain || (action.page as { hostname?: string } | undefined)?.hostname || (typeof window !== 'undefined' ? window.location.hostname : 'External Domain'),
     requestId: activeApprovalSession?.requestId || undefined,
     status: activeApprovalSession?.status || 'pending',
     onOpen: () => {
@@ -680,7 +680,7 @@ function dispatchBackendApprovalAndPoll(
           origin,
           url: pageUrl,
           domain,
-          description: latestStagingContext?.description || action.description || 'Action awaiting caretaker review',
+          description: latestStagingContext?.description || (action as { description?: string }).description || 'Action awaiting caretaker review',
           category: action.category,
           riskLevel: risk.riskLevel,
           status: 'pending',
@@ -2023,7 +2023,7 @@ export async function checkColdRestartRecovery(): Promise<void> {
       let modalOpenedFromRecovery = false;
       let activeProceedFn: (() => void) | undefined;
 
-      const applyApprovedModal = (rec: typeof displayRecord) => {
+      const applyApprovedModal = (rec: { requestId: string; approver?: string; submittedAt: number }) => {
         updateWaitingScreenStatus('approved', {
           requestId: rec.requestId,
           approver: resolveApproverDisplayName({ decidedBy: rec.approver }),
@@ -2044,10 +2044,9 @@ export async function checkColdRestartRecovery(): Promise<void> {
               id: rec.actionId,
               type: ActionType.CLICK,
               category: rec.category,
-              description: rec.description,
               timestamp: rec.submittedAt,
-              page: { url: rec.url, origin: rec.origin, hostname: rec.domain },
-              element: rec.destinationUrl ? { targetUrl: rec.destinationUrl, id: rec.elementId } : undefined,
+              page: { url: rec.url, title: rec.domain || rec.url },
+              element: rec.destinationUrl ? { tagName: 'a', targetUrl: rec.destinationUrl, id: rec.elementId } : undefined,
             };
 
             const recoveredRisk: RiskAssessment = {
@@ -2062,6 +2061,7 @@ export async function checkColdRestartRecovery(): Promise<void> {
               actionId: rec.actionId,
               response: ResponseAction.WARN,
               reasons: [],
+              createdAt: rec.submittedAt,
             };
 
             activeApprovalSession = {
@@ -2096,7 +2096,11 @@ export async function checkColdRestartRecovery(): Promise<void> {
               }
             };
 
-            applyApprovedModal(rec);
+            applyApprovedModal({
+              requestId: rec.requestId,
+              approver: rec.approver,
+              submittedAt: Date.parse(rec.submittedAt) || Date.now(),
+            });
           },
           onDismiss: (rec) => {
             dismissRecoveryBanner();
@@ -2127,7 +2131,11 @@ export async function checkColdRestartRecovery(): Promise<void> {
               }
             }
             if (modalOpenedFromRecovery && (fetchedReason || nameChanged)) {
-              applyApprovedModal(displayRecord);
+              applyApprovedModal({
+                requestId: displayRecord.requestId,
+                approver: displayRecord.approver,
+                submittedAt: Date.parse(displayRecord.submittedAt) || Date.now(),
+              });
             }
           }
         );
@@ -2141,10 +2149,9 @@ export async function checkColdRestartRecovery(): Promise<void> {
             id: record.actionId,
             type: ActionType.CLICK,
             category: record.category,
-            description: record.description,
             timestamp: record.submittedAt,
-            page: { url: record.url, origin: record.origin, hostname: record.domain },
-            element: record.destinationUrl ? { targetUrl: record.destinationUrl, id: record.elementId } : undefined,
+            page: { url: record.url, title: record.domain || record.url },
+            element: record.destinationUrl ? { tagName: 'a', targetUrl: record.destinationUrl, id: record.elementId } : undefined,
           };
 
           const recoveredRisk: RiskAssessment = {
@@ -2159,6 +2166,7 @@ export async function checkColdRestartRecovery(): Promise<void> {
             actionId: record.actionId,
             response: ResponseAction.WARN,
             reasons: [],
+            createdAt: record.submittedAt,
           };
 
           activeApprovalSession = {

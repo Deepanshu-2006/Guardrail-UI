@@ -166,7 +166,7 @@ export interface TokenVerifier {
    * Verifies a bearer token string and returns the authoritative AuthContext.
    * Returns undefined if the token is invalid or expired.
    */
-  verifyToken(token: string): AuthContext | Promise<AuthContext> | undefined;
+  verifyToken(token: string): AuthContext | Promise<AuthContext | undefined> | undefined;
 }
 
 /**

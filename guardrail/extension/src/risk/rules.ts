@@ -507,7 +507,8 @@ export const INITIAL_RISK_RULES: readonly RiskRule[] = Object.freeze([
               ? evalResult.reasons.join('; ')
               : config.reason;
 
-            const structuredReasons: EvaluationReason[] = (evalResult.structuredReasons || []).map((ind) => ({
+            const rawStructured = (evalResult as unknown as { structuredReasons?: Array<{ code: string; reason: string; scoreContribution: number }> }).structuredReasons || [];
+            const structuredReasons: EvaluationReason[] = rawStructured.map((ind) => ({
               code: `INDICATOR_${ind.code}`,
               message: ind.reason,
               ruleId: 'RISK_RULE_SUSPICIOUS_URL',

@@ -594,7 +594,7 @@ export class ApprovalService {
     }
 
     if (authContext.role === ActorRole.ADMIN) {
-      const all = typeof (this.repository as any).findPendingRequests === 'function'
+      const all: ApprovalRequest[] = typeof (this.repository as any).findPendingRequests === 'function'
         ? (this.repository as any).findPendingRequests()
         : this.repository.findAll().filter((r) => r.status === ApprovalStatus.PENDING);
       return Object.freeze(
@@ -614,7 +614,7 @@ export class ApprovalService {
       pending = this.repository.findPendingByRequesterIds(wardIds);
     } else {
       // Fallback for registry implementations lacking getWardIdsForContact
-      const all = typeof (this.repository as any).findPendingRequests === 'function'
+      const all: ApprovalRequest[] = typeof (this.repository as any).findPendingRequests === 'function'
         ? (this.repository as any).findPendingRequests()
         : this.repository.findAll().filter((r) => r.status === ApprovalStatus.PENDING);
       pending = all.filter(

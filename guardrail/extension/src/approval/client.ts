@@ -55,7 +55,6 @@ import {
   DEFAULT_PILOT_API_BASE_URL,
   getBuildConfiguredApiBaseUrl,
   isLocalhost,
-  resolveApiBaseUrl,
 } from '../config/environment.js';
 import type { TrustedContact, TrustedContactInvitation } from './authorization.js';
 import {

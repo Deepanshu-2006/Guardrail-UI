@@ -14,7 +14,7 @@
  * Strictly preserves 100% of underlying application logic, event handlers, and test assertions.
  */
 
-import { ApprovalRequest, ApprovalStatus, RiskLevel, TrustedContactProfile, ViewStatus } from '../types.js';
+import { ApprovalRequest, ApprovalStatus, TrustedContactProfile, ViewStatus } from '../types.js';
 import { createIcon, setAnimatedHeading } from './icons.js';
 import { createMergedGreetingWidget } from './pixel-scenery.js';
 import {
@@ -915,7 +915,7 @@ export function renderOverview(props: OverviewProps): HTMLElement {
       confirmBtn.addEventListener('click', () => {
         showDisconnectWardModal({
           wardId,
-          wardName: displayName,
+          wardName: formatWardDisplayName(singleWard.name, wardId),
           wardEmail: singleWard.email,
           onDisconnect: async (id) => {
             await props.onDisconnectWard?.(id);
@@ -1147,13 +1147,12 @@ export function renderOverview(props: OverviewProps): HTMLElement {
       const rawDesc = req.actionDescription || 'Browsing action';
       const triggerMatch = rawDesc.match(/^(.*?trigger):\s*(.+)$/i);
       let actionTitle = rawDesc.trim();
-      let categoryLabel = req.category || 'External navigation';
 
       if (triggerMatch) {
         actionTitle = triggerMatch[2].trim();
         const rawPrefix = triggerMatch[1].replace(/trigger/i, '').trim();
         if (rawPrefix) {
-          categoryLabel = rawPrefix.charAt(0).toUpperCase() + rawPrefix.slice(1).toLowerCase();
+          void rawPrefix;
         }
       }
 
@@ -1357,19 +1356,13 @@ function setupOverviewScrollReveal(container: HTMLElement): void {
     return;
   }
 
-  let hasScrolledDown = false;
-
   const getScrollContainer = (): HTMLElement | null => {
     return (container.closest && container.closest('.gd-content-body'))
       || (typeof document !== 'undefined' ? document.querySelector('.gd-content-body') as HTMLElement | null : null);
   };
 
-  const checkScroll = (fromScroll: boolean = false) => {
+  const checkScroll = (_fromScroll: boolean = false) => {
     const scrollParent = getScrollContainer();
-    const currentScrollTop = scrollParent ? scrollParent.scrollTop : (typeof window !== 'undefined' ? window.scrollY : 0);
-    if (fromScroll || currentScrollTop > 10) {
-      hasScrolledDown = true;
-    }
 
     const parentBottom = scrollParent && typeof scrollParent.getBoundingClientRect === 'function'
       ? scrollParent.getBoundingClientRect().bottom

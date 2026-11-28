@@ -14,7 +14,6 @@ import {
   evaluateProtectionStatus,
   getStoredOnboardingState,
   ONBOARDING_STEPS,
-  resetOnboardingState,
   saveStoredOnboardingState,
 } from './state.js';
 import { OnboardingState, OnboardingStepId, ProtectionStatusReport } from './types.js';

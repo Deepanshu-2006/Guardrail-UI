@@ -22,9 +22,7 @@ export interface WardIdentity {
 export async function getStoredWardToken(): Promise<string | undefined> {
   if (typeof chrome !== 'undefined' && chrome.storage?.local) {
     try {
-      const items = await new Promise<Record<string, unknown>>((resolve) => {
-        chrome.storage.local.get(['guardrailAuthToken'], resolve);
-      });
+      const items = (await chrome.storage.local.get(['guardrailAuthToken'])) as Record<string, unknown>;
       if (typeof items.guardrailAuthToken === 'string' && items.guardrailAuthToken.trim()) {
         return items.guardrailAuthToken.trim();
       }

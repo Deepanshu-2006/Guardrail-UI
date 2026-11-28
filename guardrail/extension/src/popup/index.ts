@@ -120,9 +120,7 @@ export async function initializePopup(): Promise<void> {
       }
     }
     if (!rawCache && typeof chrome !== 'undefined' && chrome.storage?.local) {
-      const items = await new Promise<Record<string, unknown>>((resolve) => {
-        chrome.storage.local.get(['guardrailActiveContacts'], resolve);
-      });
+      const items = (await chrome.storage.local.get(['guardrailActiveContacts'])) as Record<string, unknown>;
       if (typeof items.guardrailActiveContacts === 'string') {
         rawCache = JSON.parse(items.guardrailActiveContacts);
       } else if (items.guardrailActiveContacts && typeof items.guardrailActiveContacts === 'object') {
@@ -173,8 +171,7 @@ export async function initializePopup(): Promise<void> {
 
   // Pre-load invitation & QR code in background so initial open cascade runs without network delay
   const initialCode = activePairingCode || '4829-1735';
-  const envConfig = resolveEnvironmentConfig();
-  const initialDashboardUrl = envConfig.environment === 'production' ? 'https://guardrail.app' : 'http://localhost:5173';
+  const initialDashboardUrl = resolveDashboardBaseUrl();
   void renderQrCodeSvg(`${initialDashboardUrl}/?invite=${encodeURIComponent(initialCode)}`);
   void loadOrGenerateInvitation();
 
@@ -193,6 +190,31 @@ export interface ActiveGuardianContact {
 }
 
 const DEEPANSHU_CLERK_AVATAR = 'https://img.clerk.com/eyJ0eXBlIjoicHJveHkiLCJzcmMiOiJodHRwczovL2xoMy5nb29nbGV1c2VyY29udGVudC5jb20vYS9BQ2c4b2NLZDNQRGk4NWtqbU42TERzYWhtZVljckxaQkUtdGFFUFNnXzdYd0FYSU1mRUd6clVFcz1zMTAwMC1jIiwicyI6InViRllhQ2hLbGtQS2FXR0hCTVRBODNqVmozVW5RV00zQ0FScVVnSTlxSWcifQ';
+
+/**
+ * Resolves the trusted-contact dashboard base URL for pairing QR codes.
+ * In development, derives a LAN host from `apiBaseUrl` when configured with a non-loopback host,
+ * or honors an explicit `guardrail_dashboard_url` override in `localStorage`.
+ */
+function resolveDashboardBaseUrl(): string {
+  const env = resolveEnvironmentConfig();
+  if (env.environment === 'production') {
+    return 'https://guardrail.app';
+  }
+  try {
+    const customUrl = typeof localStorage !== 'undefined' ? localStorage.getItem('guardrail_dashboard_url')?.trim() : '';
+    if (customUrl) {
+      return customUrl.replace(/\/+$/, '');
+    }
+    const apiUrl = new URL(env.apiBaseUrl);
+    if (apiUrl.hostname && apiUrl.hostname !== 'localhost' && apiUrl.hostname !== '127.0.0.1') {
+      return `${apiUrl.protocol}//${apiUrl.hostname}:5173`;
+    }
+  } catch {
+    // Fall back to default local dev dashboard URL
+  }
+  return 'http://localhost:5173';
+}
 
 /**
  * Deduplicates guardian contact entries by normalized email or fallback contact ID.
@@ -237,9 +259,7 @@ async function checkActiveGuardianCoverage(): Promise<{
   if (!token) {
     let isLoggedOut = false;
     if (typeof chrome !== 'undefined' && chrome.storage?.local) {
-      const items = await new Promise<Record<string, unknown>>((resolve) => {
-        chrome.storage.local.get(['guardrailWardLoggedOut'], resolve);
-      });
+      const items = (await chrome.storage.local.get(['guardrailWardLoggedOut'])) as Record<string, unknown>;
       isLoggedOut = Boolean(items.guardrailWardLoggedOut);
     }
     if (typeof localStorage !== 'undefined' && localStorage.getItem('guardrailWardLoggedOut') === 'true') {
@@ -871,8 +891,7 @@ export function openPairingPanel(): void {
   const codeToDisplay = activePairingCode || '4829-1735';
   renderPairingCodeCharacters(codeToDisplay, true);
 
-  const env = resolveEnvironmentConfig();
-  const dashboardUrl = env.environment === 'production' ? 'https://guardrail.app' : 'http://localhost:5173';
+  const dashboardUrl = resolveDashboardBaseUrl();
   const pairingUrl = `${dashboardUrl}/?invite=${encodeURIComponent(codeToDisplay)}`;
   void renderQrCodeSvg(pairingUrl);
 
@@ -1647,7 +1666,7 @@ function setupPairingPanelActions(): void {
     const inputBox = document.getElementById('share-input-box');
     const btnClear = document.getElementById('btn-clear-contact');
 
-    const updateTypingState = (e?: Event) => {
+    const updateTypingState = (_e?: Event) => {
       const val = inputContact.value;
       const trimmed = val.trim();
       const emailRegex = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;

@@ -298,8 +298,6 @@ export function renderAuthModal(props: AuthModalProps): HTMLElement {
   backdrop.appendChild(modal);
 
   // --- State ---
-  let cachedAuthConfig: AuthConfigResponse | null = null;
-
   function showError(msg: string): void {
     errorBanner.textContent = msg;
     errorBanner.style.display = 'block';
@@ -308,42 +306,6 @@ export function renderAuthModal(props: AuthModalProps): HTMLElement {
   function hideError(): void {
     errorBanner.textContent = '';
     errorBanner.style.display = 'none';
-  }
-
-  function extractClerkError(err: unknown): string {
-    if (!err) return 'Authentication failed.';
-    const anyErr = err as any;
-    if (Array.isArray(anyErr.errors) && anyErr.errors.length > 0) {
-      const first = anyErr.errors[0];
-      return first.longMessage || first.message || String(first);
-    }
-    if (anyErr instanceof Error) {
-      return anyErr.message;
-    }
-    return String(err);
-  }
-
-  function isAccountNotFoundError(err: unknown): boolean {
-    if (!err) return false;
-    const anyErr = err as any;
-    if (Array.isArray(anyErr.errors)) {
-      return anyErr.errors.some((e: any) => {
-        const code = String(e.code || '').toLowerCase();
-        const msg = String(e.message || '').toLowerCase();
-        const longMsg = String(e.longMessage || '').toLowerCase();
-        return (
-          code === 'form_identifier_not_found' ||
-          code === 'user_not_found' ||
-          msg.includes('account not found') ||
-          msg.includes('user not found') ||
-          msg.includes('not found') ||
-          longMsg.includes('account not found') ||
-          longMsg.includes('sign up')
-        );
-      });
-    }
-    const str = String(anyErr.message || anyErr).toLowerCase();
-    return str.includes('not found') || str.includes('sign up') || str.includes('identifier');
   }
 
   function clearContainer(el: HTMLElement): void {
@@ -808,7 +770,6 @@ export function renderAuthModal(props: AuthModalProps): HTMLElement {
     .then((r) => r.json())
     .then((data: { success: boolean; data?: AuthConfigResponse }) => {
       if (data.success && data.data) {
-        cachedAuthConfig = data.data;
         const config = data.data;
 
         providerContent.innerHTML = '';
@@ -1203,7 +1164,7 @@ export function showConnectedModal(profile: TrustedContactProfile, onDismiss?: (
       safeDismiss();
     });
 
-    backdrop.addEventListener('click', (e) => {
+    backdrop?.addEventListener('click', (e) => {
       if (e.target === backdrop) {
         safeDismiss();
       }

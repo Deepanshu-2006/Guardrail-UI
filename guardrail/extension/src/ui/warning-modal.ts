@@ -146,7 +146,6 @@ let activeTabTrapHandler: ((e: KeyboardEvent) => void) | null = null;
 let activeSlideTimer: any = null;
 let previousActiveElement: HTMLElement | null = null;
 let currentModalProps: WarningModalProps | null = null;
-let currentHost: HTMLElement | null = null;
 let currentShadow: ShadowRoot | null = null;
 let currentFocusableElements: HTMLElement[] = [];
 
@@ -180,7 +179,6 @@ export function dismissWarningModal(): void {
     existingHost.remove();
   }
 
-  currentHost = null;
   currentShadow = null;
   currentModalProps = null;
   currentFocusableElements = [];
@@ -291,8 +289,8 @@ export function isExternalNavigationAction(
     const candidate =
       action.element?.targetUrl ||
       action.element?.formAction ||
-      action.url ||
-      (action as any).targetUrl ||
+      (action as { url?: string; targetUrl?: string }).url ||
+      (action as { url?: string; targetUrl?: string }).targetUrl ||
       fallbackTargetUrl;
     if (candidate) {
       targetHostName = (candidate.includes('://') ? new URL(candidate).hostname : candidate)
@@ -309,23 +307,9 @@ export function isExternalNavigationAction(
         pageHostName.endsWith('.' + targetHostName))
   );
 
-  const isButtonOrInteraction =
-    action.type === ActionType.CLICK ||
-    action.type === ActionType.SUBMIT ||
-    action.type === ActionType.INPUT ||
-    action.type === 'CLICK' ||
-    action.type === 'SUBMIT' ||
-    action.type === 'INPUT' ||
-    Boolean(
-      action.element?.tagName &&
-        ['BUTTON', 'INPUT', 'FORM', 'SELECT'].includes(action.element.tagName.toUpperCase())
-    );
-
   const isExternalNav =
     (action.type === ActionType.NAVIGATION ||
-      action.type === 'NAVIGATION' ||
-      action.category === ActionCategory.EXTERNAL_NAVIGATION ||
-      action.category === 'EXTERNAL_NAVIGATION' ||
+      (action.category as string | undefined) === 'EXTERNAL_NAVIGATION' ||
       (!isSameDomain && Boolean(action.element?.targetUrl && action.element.tagName === 'A'))) &&
     !isSameDomain;
 
@@ -393,7 +377,6 @@ export function showWarningModal(props: WarningModalProps): () => void {
   host.id = HOST_ELEMENT_ID;
   host.style.position = 'relative';
   host.style.zIndex = '2147483647'; // Maximum possible z-index
-  currentHost = host;
 
   // 3. Attach an isolated Shadow Root
   const shadow = host.attachShadow({ mode: 'open' });
@@ -466,18 +449,14 @@ export function showWarningModal(props: WarningModalProps): () => void {
 
     const isAuth =
       props.action.category === ActionCategory.AUTHENTICATION ||
-      props.action.category === 'AUTHENTICATION' ||
       /auth|login|sign[- ]?in|password/i.test(targetLabel) ||
       /auth|login/i.test(explanation.technicalDetails.reasonCode || '');
     const isPayment =
       props.action.category === ActionCategory.PAYMENT ||
-      props.action.category === 'PAYMENT' ||
       props.action.category === ActionCategory.FINANCIAL_TRANSACTION ||
-      props.action.category === 'FINANCIAL_TRANSACTION' ||
       /pay|transfer|checkout/i.test(targetLabel);
     const isDestructive =
       props.action.category === ActionCategory.DESTRUCTIVE ||
-      props.action.category === 'DESTRUCTIVE' ||
       /delete|remove|purge/i.test(targetLabel);
 
     if (isAuth) {
@@ -2319,7 +2298,7 @@ export function showWarningModal(props: WarningModalProps): () => void {
   viewWarning.appendChild(body);
   viewWarning.appendChild(footer);
 
-  const { viewWaiting, waitingCancelBtn, waitingCloseBtn } = createWaitingView(
+  const { viewWaiting } = createWaitingView(
     props,
     webCtx,
     sanitizedUrl,
@@ -2337,7 +2316,7 @@ export function showWarningModal(props: WarningModalProps): () => void {
   backdrop.addEventListener('click', (e) => {
     if (e.target === backdrop) {
       const viewWaiting = currentShadow?.querySelector('.gr-view-waiting') as HTMLElement | null;
-      const isWaiting = viewWaiting && (Boolean(viewWaiting?.classList?.contains?.('gr-slide-in')) || (viewWaiting.style?.display !== 'none' && !currentShadow?.querySelector('.gr-view-warning')?.offsetParent));
+      const isWaiting = viewWaiting && (Boolean(viewWaiting?.classList?.contains?.('gr-slide-in')) || (viewWaiting.style?.display !== 'none' && !(currentShadow?.querySelector('.gr-view-warning') as HTMLElement | null)?.offsetParent));
       dismissWarningModal();
       if (isWaiting && props.onCloseWaiting) {
         props.onCloseWaiting();
@@ -2355,7 +2334,7 @@ export function showWarningModal(props: WarningModalProps): () => void {
     activeEscapeHandler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         const viewWaiting = currentShadow?.querySelector('.gr-view-waiting') as HTMLElement | null;
-        const isWaiting = viewWaiting && (Boolean(viewWaiting?.classList?.contains?.('gr-slide-in')) || (viewWaiting.style?.display !== 'none' && !currentShadow?.querySelector('.gr-view-warning')?.offsetParent));
+        const isWaiting = viewWaiting && (Boolean(viewWaiting?.classList?.contains?.('gr-slide-in')) || (viewWaiting.style?.display !== 'none' && !(currentShadow?.querySelector('.gr-view-warning') as HTMLElement | null)?.offsetParent));
         dismissWarningModal();
         if (isWaiting && props.onCloseWaiting) {
           props.onCloseWaiting();
@@ -2415,7 +2394,7 @@ export function showWarningModal(props: WarningModalProps): () => void {
 function createWaitingView(
   props: WarningModalProps,
   webCtx: WebsiteSecurityContext,
-  sanitizedUrl: string,
+  _sanitizedUrl: string,
   isExternalNav: boolean = false
 ): {
   viewWaiting: HTMLElement;
@@ -2844,7 +2823,7 @@ export function updateWaitingScreenStatus(
     approverVal.textContent = details.approver;
   }
   if (details?.submittedAt && timeVal) {
-    timeVal.textContent = details.submittedAt;
+    timeVal.textContent = String(details.submittedAt);
   }
   if (reqStatusVal) {
     reqStatusVal.textContent = status.toUpperCase();

@@ -265,8 +265,8 @@ export class PushNotificationService {
     const pushSub = {
       endpoint: subscription.endpoint,
       keys: {
-        p256dh: subscription.keys ? subscription.keys.p256dh : (subscription as PushSubscriptionRecord).p256dh,
-        auth: subscription.keys ? subscription.keys.auth : (subscription as PushSubscriptionRecord).auth,
+        p256dh: 'keys' in subscription && subscription.keys ? subscription.keys.p256dh : (subscription as PushSubscriptionRecord).p256dh,
+        auth: 'keys' in subscription && subscription.keys ? subscription.keys.auth : (subscription as PushSubscriptionRecord).auth,
       },
     };
 
@@ -305,7 +305,9 @@ export class PushNotificationService {
     if (this.contactRegistry) {
       try {
         const contacts = this.contactRegistry.getTrustedContactsForUser(requesterId);
-        targetContactIds = contacts.map((c) => c.contactId);
+        targetContactIds = contacts
+          .map((c) => c.contactId)
+          .filter((id): id is string => typeof id === 'string' && id.length > 0);
       } catch (err) {
         console.warn('[PushNotificationService] Failed to resolve trusted contacts for ward:', err);
       }
@@ -327,7 +329,7 @@ export class PushNotificationService {
       return { attempted: 0, successful: 0, failed: 0, pruned: 0 };
     }
 
-    const targetUrl = event.request?.actionPayload?.targetUrl || 'Protected Resource';
+    const targetUrl = (event.request as any)?.actionPayload?.targetUrl || event.request?.origin || 'Protected Resource';
     let domain = targetUrl;
     try {
       domain = new URL(targetUrl).hostname;

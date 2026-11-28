@@ -925,7 +925,7 @@ export function extractDownloadSecurityContext(
   let lifecycleExplanation = 'Download is currently transferring bytes to your computer.';
   if (lifecycleState === 'paused') {
     lifecycleExplanation = 'Download has been safely paused by Guardrail to allow review before file write.';
-  } else if (lifecycleState === 'cancelled') {
+  } else if ((lifecycleState as string) === 'cancelled') {
     lifecycleExplanation = 'Download was stopped and cancelled. Incomplete file data was discarded.';
   } else if (lifecycleState === 'interrupted') {
     lifecycleExplanation = interruptionError

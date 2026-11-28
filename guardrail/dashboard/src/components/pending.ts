@@ -17,7 +17,7 @@ import { renderDecisionConfirmation } from './decision-confirmation.js';
 import { formatExpirationInfo, formatTimestamp, getRiskLevelExplanation, isRequestExpired } from './detail.js';
 import { filterRequests, renderFilterBar, renderFilterEmptyState, renderWardSwitcher } from './filters.js';
 import { createMergedGreetingWidget } from './pixel-scenery.js';
-import { createIcon, populateWardAvatar, setAnimatedHeading } from './icons.js';
+import { createIcon, setAnimatedHeading } from './icons.js';
 import { createPendingHourglassProp, createPendingOwlProp } from './interactive-props.js';
 
 export interface PendingApprovalsProps {
@@ -81,21 +81,6 @@ function formatWardDisplayName(
       .join(' ');
   }
   return clean.charAt(0).toUpperCase() + clean.slice(1);
-}
-
-/**
- * Resolves a human-readable action category label.
- */
-function formatFriendlyCategory(category?: string): string {
-  if (!category || typeof category !== 'string') return 'External navigation';
-  const cat = category.toUpperCase().trim();
-  if (cat.includes('NAVIGATION') || cat.includes('URL') || cat.includes('LINK')) return 'External navigation';
-  if (cat.includes('FORM') || cat.includes('SUBMIT')) return 'Form submission';
-  if (cat.includes('TRANSFER') || cat.includes('WIRE') || cat.includes('FINANCE')) return 'Financial transfer';
-  if (cat.includes('DOWNLOAD') || cat.includes('EXPORT')) return 'File transfer';
-  if (cat.includes('AUTH') || cat.includes('LOGIN')) return 'Authentication action';
-  if (cat.includes('SETTINGS') || cat.includes('CONFIG') || cat.includes('PRIVILEGE')) return 'Settings modification';
-  return 'Browsing action';
 }
 
 /**

@@ -193,20 +193,22 @@ export class DashboardShell {
     const storedWardEmail = typeof localStorage !== 'undefined' ? localStorage.getItem('guardrail_assigned_ward_email') || undefined : undefined;
     const effectiveWardName = storedWardName || (storedWardId ? formatWardDisplayName(undefined, storedWardId) : undefined);
 
-    const initialContactProfile: TrustedContactProfile | null = options.initialProfile ? { ...options.initialProfile } : null;
-    if (initialContactProfile) {
-      if (!initialContactProfile.assignedWardId && storedWardId) {
-        initialContactProfile.assignedWardId = storedWardId;
+    const initialContactProfileObj: any = options.initialProfile ? { ...options.initialProfile } : null;
+    if (initialContactProfileObj) {
+      if (!initialContactProfileObj.assignedWardId && storedWardId) {
+        initialContactProfileObj.assignedWardId = storedWardId;
       }
-      if (!initialContactProfile.assignedWardName && effectiveWardName) {
-        initialContactProfile.assignedWardName = effectiveWardName;
+      if (!initialContactProfileObj.assignedWardName && effectiveWardName) {
+        initialContactProfileObj.assignedWardName = effectiveWardName;
       }
-      if (!initialContactProfile.assignedWardEmail && storedWardEmail) {
-        initialContactProfile.assignedWardEmail = storedWardEmail;
+      if (!initialContactProfileObj.assignedWardEmail && storedWardEmail) {
+        initialContactProfileObj.assignedWardEmail = storedWardEmail;
       }
     }
+    const initialContactProfile: TrustedContactProfile | null = initialContactProfileObj;
 
     this.pendingDeepLinkRequestId = this.getDeepLinkedRequestIdFromLocation();
+    void this.hasPendingDataUpdateDuringEntrance;
 
     this.state = {
       activeView: options.initialView ?? this.getViewFromHash() ?? 'overview',
@@ -712,7 +714,7 @@ export class DashboardShell {
         wards: connectedWardsForSig.map((w) => `${w.id}:${w.name || ''}:${w.email || ''}`),
         pending: this.state.pendingRequests.map((r) => `${r.id}:${r.status}:${r.riskLevel}:${r.actionDescription}:${r.expiresAt || ''}`),
         history: this.state.historyRequests.map((r) => `${r.id}:${r.status}:${r.resolvedAt || r.createdAt || ''}`),
-        push: `${Boolean(this.state.pushStatus?.isSupported)}:${this.state.pushStatus?.permission}:${Boolean(this.state.pushStatus?.isSubscribed)}:${Boolean(this.state.isSubscribingPush)}:${this.state.pushActionMessage || ''}`,
+        push: `${Boolean(this.state.pushStatus?.supported)}:${this.state.pushStatus?.permission}:${Boolean(this.state.pushStatus?.isSubscribed)}:${Boolean(this.state.isSubscribingPush)}:${this.state.pushActionMessage || ''}`,
         clock: clockBucket,
       });
 
@@ -2655,7 +2657,7 @@ export class DashboardShell {
   /**
    * Queries /api/v1/auth/me to check for ward identity changes and synchronizes state.
    */
-  public async syncAuthoritativeProfile(options?: { isBackground?: boolean }): Promise<void> {
+  public async syncAuthoritativeProfile(_options?: { isBackground?: boolean }): Promise<void> {
     if (this.isDestroyed) return;
     try {
       const baseUrl = typeof (this.apiClient as any)?.getBaseUrl === 'function'
@@ -3457,9 +3459,9 @@ export class DashboardShell {
     nav.className = 'gd-mobile-bottom-nav';
     nav.setAttribute('aria-label', 'Mobile navigation');
 
-    const tabs: Array<{ view: DashboardView; label: string; icon: 'overview' | 'pending' | 'history' | 'settings' }> = [
-      { view: 'overview', label: 'Overview', icon: 'overview' },
-      { view: 'pending', label: 'Pending', icon: 'pending' },
+    const tabs: Array<{ view: DashboardView; label: string; icon: import('./components/icons.js').IconName }> = [
+      { view: 'overview', label: 'Overview', icon: 'layout-dashboard' },
+      { view: 'pending', label: 'Pending', icon: 'clock' },
       { view: 'history', label: 'History', icon: 'history' },
       { view: 'settings', label: 'Settings', icon: 'settings' },
     ];
@@ -3545,7 +3547,7 @@ export class DashboardShell {
     if (!this.apiClient) {
       return {
         summary: this.state.wardPolicySummary?.wardId === wardId ? this.state.wardPolicySummary : null,
-        auditHistory: this.state.wardPolicyAuditHistory ?? null,
+        auditHistory: this.state.wardPolicyAuditHistory ? [...this.state.wardPolicyAuditHistory] : null,
       };
     }
 
@@ -3594,7 +3596,7 @@ export class DashboardShell {
       try {
         const auditRes = await this.apiClient.getPolicyAuditHistory(wardId);
         if (auditRes.success) {
-          auditHistory = auditRes.data;
+          auditHistory = [...auditRes.data];
         } else {
           auditRestricted = true;
         }
@@ -4041,10 +4043,10 @@ export class DashboardShell {
       return { success: false, error: 'An action is already in progress. Please wait.' };
     }
     if (!this.apiClient) {
-      if (this.isMockService) {
+      if (this.isMockService()) {
         const wardId = 'usr_deepanshukhatri20061972';
         if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('guardrail_assigned_ward_id', wardId);
+          if (wardId) localStorage.setItem('guardrail_assigned_ward_id', wardId);
         }
         if (this.state.contactProfile) {
           this.state.contactProfile = {
@@ -4076,11 +4078,11 @@ export class DashboardShell {
         const wardName =
           (res.data.invitation as any).wardName ||
           (res.data.contact as any).wardName ||
-          (wardId.startsWith('usr_') ? wardId.slice(4) : wardId);
+          (wardId?.startsWith('usr_') ? wardId.slice(4) : wardId);
         const wardEmail = (res.data.invitation as any).wardEmail || (res.data.contact as any).wardEmail;
 
         if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('guardrail_assigned_ward_id', wardId);
+          if (wardId) localStorage.setItem('guardrail_assigned_ward_id', wardId);
           if (wardName) localStorage.setItem('guardrail_assigned_ward_name', wardName);
           if (wardEmail) localStorage.setItem('guardrail_assigned_ward_email', wardEmail);
         }
@@ -4111,7 +4113,7 @@ export class DashboardShell {
         const wardId = match ? match[1] : 'usr_deepanshukhatri20061972';
 
         if (typeof localStorage !== 'undefined') {
-          localStorage.setItem('guardrail_assigned_ward_id', wardId);
+          if (wardId) localStorage.setItem('guardrail_assigned_ward_id', wardId);
         }
 
         const storedWardName = typeof localStorage !== 'undefined' ? localStorage.getItem('guardrail_assigned_ward_name') || undefined : undefined;

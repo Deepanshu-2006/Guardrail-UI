@@ -1751,15 +1751,16 @@ export function setStagingUIState(
   // 1. Terminal State Monotonic Protection for Approval Responses (Requirements 2, 3, 6):
   // Once the UI or action reaches a terminal state, late/delayed/stale APPROVED updates must NEVER overwrite it.
   if (state === 'approval_confirmed_approved') {
+    const stateStr = currentUIState as string;
     const isCurrentTerminal =
-      currentUIState === 'cancelled' ||
-      currentUIState === 'approval_confirmed_cancelled' ||
-      currentUIState === 'approval_confirmed_expired' ||
-      currentUIState === 'approval_confirmed_rejected' ||
-      currentUIState === 'action_invalidated' ||
-      currentUIState === 'continued' ||
-      currentUIState === 'continuing' ||
-      currentUIState === 'cancelling';
+      stateStr === 'cancelled' ||
+      stateStr === 'approval_confirmed_cancelled' ||
+      stateStr === 'approval_confirmed_expired' ||
+      stateStr === 'approval_confirmed_rejected' ||
+      stateStr === 'action_invalidated' ||
+      stateStr === 'continued' ||
+      stateStr === 'continuing' ||
+      stateStr === 'cancelling';
 
     if (isCurrentTerminal) {
       return;
@@ -2633,15 +2634,16 @@ export async function checkAndApplyContinuationEligibility(
   }
 
   // Re-verify that modal did not transition to terminal state while validation was running
+  const recheckState = currentUIState as string;
   if (
-    currentUIState === 'cancelled' ||
-    currentUIState === 'cancelling' ||
-    currentUIState === 'approval_confirmed_cancelled' ||
-    currentUIState === 'approval_confirmed_expired' ||
-    currentUIState === 'approval_confirmed_rejected' ||
-    currentUIState === 'action_invalidated' ||
-    currentUIState === 'continued' ||
-    currentUIState === 'continuing'
+    recheckState === 'cancelled' ||
+    recheckState === 'cancelling' ||
+    recheckState === 'approval_confirmed_cancelled' ||
+    recheckState === 'approval_confirmed_expired' ||
+    recheckState === 'approval_confirmed_rejected' ||
+    recheckState === 'action_invalidated' ||
+    recheckState === 'continued' ||
+    recheckState === 'continuing'
   ) {
     return result;
   }
@@ -3176,7 +3178,7 @@ export function handleModalCancel(
     currentUIState = 'cancelling';
     (result as any)
       .then((asyncRes: CancellationResult) => applyCancellationOutcome(asyncRes, options, uiElements))
-      .catch((err: any) => {
+      .catch((_err: any) => {
         const errorResult: CancellationResult = {
           success: false,
           actionId: id,
@@ -4063,7 +4065,7 @@ export function handleModalRequestApproval(
     if (customOutcome && typeof (customOutcome as any).then === 'function') {
       return (customOutcome as any)
         .then((asyncRes: ApprovalRequestResult) => applyApprovalOutcome(asyncRes, options, uiElements, sessionInfo))
-        .catch((err: any) => {
+        .catch((_err: any) => {
           const errorRes: ApprovalRequestResult = {
             success: false,
             actionId,

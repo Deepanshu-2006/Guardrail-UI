@@ -13,5 +13,12 @@
     "skipLibCheck": true,
     "types": ["chrome"]
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/**/test-*.ts",
+    "src/**/verify-*.ts",
+    "src/**/chrome-runner.ts"
+  ]
 }

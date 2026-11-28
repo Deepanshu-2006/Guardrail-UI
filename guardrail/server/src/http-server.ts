@@ -3,7 +3,6 @@ import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import { execSync } from 'node:child_process';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { ApprovalApiRouter, ApprovalApiRouterConfig, DEFAULT_ALLOWED_ORIGINS, InMemoryRateLimiter, InvitationDeliveryHandler, TokenVerifier } from '../../extension/src/approval/api.js';
 import { ActionOwnershipRegistry, TrustedContactRegistry, ActorRole, validateInvitationCode } from '../../extension/src/approval/authorization.js';
 import { createPersistentApprovalService } from './persistent-approval-service.js';
@@ -1472,8 +1471,7 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
         return;
       }
 
-      options.tokenVerifier
-        .verifyToken(token)
+      Promise.resolve(options.tokenVerifier?.verifyToken(token))
         .then(async (authContext) => {
           if (!authContext || !authContext.isAuthenticated) {
             response.statusCode = 401;
@@ -1746,7 +1744,7 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
               status: reqRecord.status,
               decidedBy: reqRecord.decision?.decidedBy,
               decidedAt: reqRecord.decision?.decidedAt,
-              decisionReason: reqRecord.decision?.reason,
+              decisionReason: reqRecord.decision?.decisionReason,
               request: reqRecord,
             })}\n\n`);
           }

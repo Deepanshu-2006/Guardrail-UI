@@ -1,6 +1,6 @@
 import { startGuardrailHttpServer } from './http-server.js';
 import { loadGuardrailServerConfig } from './runtime-config.js';
-import { InMemoryTrustedContactRegistry, TrustedContactStatus, ActorRole } from '../../extension/src/approval/authorization.js';
+import { ActorRole } from '../../extension/src/approval/authorization.js';
 import { SqliteTrustedContactRegistry } from './sqlite-trusted-contact-registry.js';
 import { SqliteIdentityStore } from './identity-store.js';
 import { tryLoadOidcTokenVerifierConfig, OidcTokenVerifier, HybridTokenVerifier } from './oidc-token-verifier.js';

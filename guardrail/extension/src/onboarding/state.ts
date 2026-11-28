@@ -5,7 +5,7 @@
  * privacy invariants, and live protection status reporting.
  */
 
-import { AppEnvironment, EnvironmentConfig, resolveEnvironmentConfig, ServiceType } from '../config/environment.js';
+import { EnvironmentConfig, resolveEnvironmentConfig } from '../config/environment.js';
 import { ConfigHealthStatus, GuardrailPolicyConfig } from '../types/config.js';
 import {
   ExtensionOperationalState,
@@ -417,7 +417,7 @@ export function evaluateProtectionStatus(options: {
     isProtected = true;
   }
 
-  const activeRulesCount = policy?.rules ? policy.rules.filter((r) => r.enabled).length : 3;
+  const activeRulesCount = policy?.policies ? policy.policies.filter((r) => r.enabled).length : 3;
   const policyVersion = policy?.policyVersion ?? '1.0.0';
 
   return {

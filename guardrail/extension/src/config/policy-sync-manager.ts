@@ -31,7 +31,6 @@
 import { ResponseAction } from '../types/response.js';
 import { RiskPolicyId } from '../types/policy.js';
 import {
-  ConfigHealthStatus,
   GuardrailPolicyConfig,
 } from '../types/config.js';
 import {
@@ -45,10 +44,8 @@ import {
 import {
   ApiClientErrorCodes,
   ApprovalApiClient,
-  PolicyAuditRecord,
   UpdateUserPolicyInput,
   UserPolicyRecord,
-  UserPolicyView,
 } from '../approval/client.js';
 import {
   computePolicyDiff,

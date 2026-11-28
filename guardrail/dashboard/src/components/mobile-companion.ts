@@ -9,18 +9,18 @@
 import {
   ApprovalRequest,
   ApprovalStatus,
-  ConnectedWard,
-  ContactProfile,
   PolicyAuditRecord,
   RiskLevel,
   TrustedContactPolicySummary,
+  TrustedContactProfile,
 } from '../types.js';
-import { createIcon, setAnimatedHeading } from './icons.js';
+import { setAnimatedHeading } from './icons.js';
 import { formatTimestamp, isRequestExpired } from './detail.js';
-import { createAmbientBackdrop, getRealTimeScenery, SceneryPhase } from './pixel-scenery.js';
+import { createAmbientBackdrop, getRealTimeScenery } from './pixel-scenery.js';
 import { setupInteractiveBottomSheet } from './mobile-sheet-utils.js';
 import { attachPairingCodeKeyboard, closeActivePairingKeyboard } from './pairing-code-keyboard.js';
 import { showConnectWardModal, showDisconnectWardModal } from './connect-modal.js';
+import { WardSummary } from './wards-control-modal.js';
 
 function extractPairingCodeFromQr(rawValue: string): string | null {
   const trimmed = rawValue.trim();
@@ -204,10 +204,10 @@ export type MobileTab = 'queue' | 'history' | 'wards' | 'settings';
 
 export interface MobileCompanionProps {
   activeTab: MobileTab;
-  profile: ContactProfile | null;
+  profile: TrustedContactProfile | null;
   pendingRequests: readonly ApprovalRequest[];
   historyRequests: readonly ApprovalRequest[];
-  connectedWards: readonly ConnectedWard[];
+  connectedWards: readonly WardSummary[];
   activeWardFilter: string;
   isRefreshing: boolean;
   isBackendUnavailable: boolean;
@@ -227,13 +227,14 @@ export interface MobileCompanionProps {
   onOpenAuth?: () => void;
   onSignOut?: () => void;
   pushStatus?: {
-    readonly isSupported: boolean;
+    readonly supported?: boolean;
+    readonly isSupported?: boolean;
     readonly permission: NotificationPermission | 'unsupported';
     readonly isSubscribed: boolean;
     readonly vapidConfigured?: boolean;
   };
   isSubscribingPush?: boolean;
-  pushActionMessage?: string | null;
+  pushActionMessage?: string | { type: 'success' | 'error' | 'info'; text: string } | null;
   onSubscribePush?: () => Promise<void> | void;
   onUnsubscribePush?: () => Promise<void> | void;
   onSendTestPush?: () => Promise<void> | void;
@@ -501,7 +502,7 @@ function attachSlidingGlider(
 }
 
 function openWardPolicySheet(
-  ward: ConnectedWard,
+  ward: WardSummary,
   pendingCount: number,
   onLoadWardPolicy: NonNullable<MobileCompanionProps['onLoadWardPolicy']>,
   onViewQueue: () => void
@@ -664,7 +665,7 @@ function openWardPolicySheet(
           row.className = 'gd-m-policy-audit-row';
           const mainTxt = document.createElement('span');
           mainTxt.className = 'gd-m-policy-audit-title';
-          mainTxt.textContent = entry.summary || entry.changeType || 'Policy updated';
+          mainTxt.textContent = (entry as any).summary || entry.changeSummary || (entry as any).changeType || entry.changeSource || 'Policy updated';
           const tsTxt = document.createElement('span');
           tsTxt.className = 'gd-m-policy-audit-time';
           tsTxt.textContent = entry.timestamp
@@ -1586,7 +1587,7 @@ export function renderMobileCompanion(props: MobileCompanionProps): HTMLElement 
           wardName: formatWardDisplayName(ward.name, ward.id),
           wardEmail: ward.email,
           onDisconnect: async (id) => {
-            await props.onDisconnectWard?.(id);
+            await props.onDisconnectWard?.(id ?? ward.id);
           },
         });
       });
@@ -1813,7 +1814,9 @@ export function renderMobileCompanion(props: MobileCompanionProps): HTMLElement 
       if (props.pushActionMessage) {
         const msg = document.createElement('div');
         msg.className = 'gd-m-pair-msg';
-        msg.textContent = props.pushActionMessage;
+        msg.textContent = typeof props.pushActionMessage === 'string'
+          ? props.pushActionMessage
+          : props.pushActionMessage.text;
         pushActions.appendChild(msg);
       }
       main.appendChild(pushActions);

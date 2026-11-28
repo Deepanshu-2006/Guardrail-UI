@@ -10,6 +10,7 @@ import {
   CURRENT_ARCHITECTURE_POLICY_VERSION,
   CURRENT_ARCHITECTURE_SCHEMA_VERSION,
   GuardrailPolicyConfig,
+  PolicyConfigValidationErrorDetail,
 } from '../types/config.js';
 import { RiskPolicyId } from '../types/policy.js';
 import { ResponseAction } from '../types/response.js';
@@ -20,7 +21,6 @@ import {
 import {
   ActorRole,
   AuthContext,
-  TrustedContact,
   TrustedContactRegistry,
   TrustedContactStatus,
   UnauthenticatedError,
@@ -93,7 +93,7 @@ export class PolicyService {
     }
 
     // 2. Trusted Contact requesting visibility into assigned ward
-    if (authContext.role === ActorRole.TRUSTED_CONTACT || authContext.role === 'TRUSTED_CONTACT') {
+    if ((authContext.role as string) === ActorRole.TRUSTED_CONTACT || (authContext.role as string) === 'TRUSTED_CONTACT') {
       const isAuthorized = this.contactRegistry.isTrustedContactForUser(
         authContext.actorId,
         normalizedUserId
@@ -250,7 +250,7 @@ export class PolicyService {
       changeSummary: input.changeReason?.trim() || diff.summary,
       changeSource,
       isSystemDefault,
-      impactSummary: diff.impactSummary,
+      impactSummary: (diff as { impactSummary?: string }).impactSummary ?? diff.summary,
     });
 
     const updatedRecord: UserPolicyRecord = Object.freeze({

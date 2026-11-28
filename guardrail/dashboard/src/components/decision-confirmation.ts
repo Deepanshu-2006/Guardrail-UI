@@ -64,7 +64,7 @@ function resolveDisplayHost(request: ApprovalRequest): string {
  * Renders the authoritative Decision Moment confirmation component.
  */
 export function renderDecisionConfirmation(props: DecisionConfirmationProps): HTMLElement {
-  const isApproved = props.decision === 'APPROVED' || props.decision === ApprovalStatus.APPROVED;
+  const isApproved = (props.decision as string) === 'APPROVED' || props.decision === ApprovalStatus.APPROVED;
   const statusStr = isApproved ? 'APPROVED' : 'REJECTED';
   const statusClass = statusStr.toLowerCase();
 

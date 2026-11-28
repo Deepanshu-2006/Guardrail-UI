@@ -15,6 +15,12 @@
     "types": ["chrome", "node"]
   },
   "include": [
-    "src/**/*"
+    "src/**/*",
+    "../extension/src/types/qrcode.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "src/tests/**/*"
   ]
 }
