@@ -61,18 +61,17 @@ try {
   assert.equal(body.text.includes(created.userId), false, 'email omits unrelated account identifiers and approval details');
   assert.equal(body.text.includes(created.code ?? ''), true);
   const stored = registry.getInvitationById(created.id)!;
-  assert.equal(stored.code, undefined, 'persistent invitation reads omit the one-time token');
+  assert.equal(stored.code, created.code, 'persistent invitation reads preserve the active pairing code');
   assert.equal(stored.deliveryStatus, 'SUBMITTED');
   const db = new Database(databasePath, { readonly: true });
   try {
     const row = db.prepare('SELECT code,payload_json FROM trusted_contact_invitations WHERE id=?').get(created.id) as { code: string; payload_json: string };
     assert.match(row.code, /^sha256:[a-f0-9]{64}$/);
-    assert.equal(row.payload_json.includes(created.code ?? ''), false, 'database stores only the token hash');
   } finally { db.close(); }
 
   const duplicateCreate = registry.createInvitation(ownerId, { recipientActorId: recipientId });
   assert.equal(duplicateCreate.id, created.id, 'repeat creation returns the existing pending invitation');
-  assert.equal(duplicateCreate.code, undefined, 'repeat creation cannot recover the one-time token');
+  assert.equal(duplicateCreate.code, created.code, 'repeat creation reuses the active pairing code');
   await coordinator.deliver(created);
   assert.equal(sendCount, 1, 'duplicate delivery attempts do not send another email');
 

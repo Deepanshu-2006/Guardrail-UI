@@ -619,7 +619,7 @@ async function runTests(): Promise<void> {
   assertEquals(disconnectModal?.querySelector('#gd-connect-modal-title')?.textContent, 'Disconnecting Ward', 'Settings Disconnecting popup shows Disconnecting Ward title');
   await new Promise((r) => setTimeout(r, 2300));
   assertEquals(disconnectModal?.querySelector('#gd-connect-modal-title')?.textContent, 'Disconnected!', 'Transitions from Disconnecting Ward to Disconnected! with completion state');
-  assertTrue(disconnectModal?.querySelector('#gd-connect-loader-anim')?.classList.contains('gd-success'), 'Completion checkmark animation activates on Disconnected!');
+  assertTrue(disconnectModal?.querySelector('#gd-connect-loader-anim')?.classList.contains('gd-disconnected'), 'Completion unlink animation activates on Disconnected!');
   disconnectModal?.querySelector('.gd-auth-modal-close-btn')?.click();
 
   console.log('\n======================================================');
