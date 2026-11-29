@@ -412,7 +412,8 @@ async function runMultiWardTests() {
 
     const wardBadges = historyEl.querySelectorAll('.gd-card-ward-badge');
     assert(wardBadges.length === 2, 'History cards render Ward Attribution Badges');
-    assert(historyEl.querySelector('.gd-fullwidth-controls-bar') === null, '2 or fewer wards keep controls inside list pane');
+    const fullWidthTwoWardHistoryBar = historyEl.querySelector('.gd-fullwidth-controls-bar');
+    assert(fullWidthTwoWardHistoryBar !== null, 'Full-width controls bar renders cleanly above history layout');
 
     const threeWards = [
       ...connectedWards,

@@ -637,11 +637,9 @@ export function renderPendingApprovals(props: PendingApprovalsProps): HTMLElemen
     } else {
       // State D: Filterable Approval Items List
       const filteredRequests = filterRequests(displayRequests, activeFilters);
-      const useFullWidthControls = Boolean(props.connectedWards && props.connectedWards.length > 2);
-      const controlsTarget = useFullWidthControls ? document.createElement('div') : listPane;
-      if (useFullWidthControls) {
-        controlsTarget.className = 'gd-fullwidth-controls-bar';
-      }
+      const useFullWidthControls = true;
+      const controlsTarget = document.createElement('div');
+      controlsTarget.className = 'gd-fullwidth-controls-bar';
 
       // Multi-Ward Switcher Pill Strip (rendered if multiple wards connected)
       if (props.connectedWards && props.connectedWards.length > 1) {
