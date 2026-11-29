@@ -715,6 +715,7 @@ if (typeof document !== 'undefined') {
               }
               if (typeof localStorage !== 'undefined') {
                 localStorage.removeItem('guardrail_auth_token');
+                localStorage.removeItem('guardrail_user_email');
               }
               window.history.replaceState({}, document.title, window.location.pathname);
             }

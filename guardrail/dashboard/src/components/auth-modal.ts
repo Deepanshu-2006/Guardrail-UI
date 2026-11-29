@@ -105,20 +105,34 @@ export function renderAuthModal(props: AuthModalProps): HTMLElement {
   const title = document.createElement('h2');
   title.id = 'gd-auth-modal-title';
   title.className = 'gd-auth-modal-title';
-  title.textContent = isAuth
-    ? 'Account'
-    : isExtAuthMode
-    ? 'Sign in to Guardrail Extension'
-    : 'Sign in to Guardrail';
 
   const subtitle = document.createElement('p');
   subtitle.className = 'gd-auth-modal-subtitle';
-  subtitle.textContent = isAuth
-    ? 'Signed in as a trusted contact.'
-    : isExtAuthMode
-    ? 'Sign in to protect your browser and pair with a caretaker.'
-    : 'Sign in to access your trusted contact portal.';
 
+  const applyAuthModalCopy = (authenticated: boolean) => {
+    title.textContent = authenticated
+      ? 'Account'
+      : isExtAuthMode
+      ? 'Sign in to Guardrail Extension'
+      : 'Sign in to Guardrail';
+    subtitle.textContent = authenticated
+      ? isExtAuthMode
+        ? 'Returning to your Chrome extension...'
+        : 'Signed in as a trusted contact.'
+      : isExtAuthMode
+      ? 'Sign in to protect your browser and pair with a caretaker.'
+      : 'Sign in to access your trusted contact portal.';
+  };
+
+  if (isExtAuthMode) {
+    const extPill = document.createElement('div');
+    extPill.textContent = 'BROWSER EXTENSION';
+    extPill.style.cssText =
+      'display: inline-block; margin-bottom: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(39, 49, 33, 0.08); color: #273121; font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.08em;';
+    titleGroup.appendChild(extPill);
+  }
+
+  applyAuthModalCopy(isAuth);
   titleGroup.appendChild(title);
   titleGroup.appendChild(subtitle);
   header.appendChild(titleGroup);
@@ -223,8 +237,7 @@ export function renderAuthModal(props: AuthModalProps): HTMLElement {
   switchBtn.addEventListener('click', () => {
     profileSection.style.display = 'none';
     socialSection.style.display = 'block';
-    title.textContent = 'Sign in to Guardrail';
-    subtitle.textContent = 'Sign in to access your trusted contact portal.';
+    applyAuthModalCopy(false);
   });
 
   const signOutBtn = document.createElement('button');
@@ -332,10 +345,7 @@ export function renderAuthModal(props: AuthModalProps): HTMLElement {
 
   function renderOptionsView(): void {
     hideError();
-    title.textContent = isAuth ? 'Account' : 'Sign in to Guardrail';
-    subtitle.textContent = isAuth
-      ? 'Signed in as a trusted contact.'
-      : 'Sign in to access your trusted contact portal.';
+    applyAuthModalCopy(isAuth);
     clearContainer(socialBody);
 
     const socialButtonsContainer = document.createElement('div');
@@ -406,13 +416,14 @@ export function renderAuthModal(props: AuthModalProps): HTMLElement {
     emailInput.type = 'email';
     emailInput.className = 'gd-auth-input';
     emailInput.placeholder = 'name@gmail.com';
-    emailInput.setAttribute('aria-label', 'Caretaker email address');
+    emailInput.setAttribute('autocomplete', 'off');
+    emailInput.setAttribute('aria-label', isExtAuthMode ? 'Email address' : 'Caretaker email address');
     emailInput.required = true;
     emailInput.style.cssText =
       'flex: 1; background: transparent; border: none; font-family: "Plus Jakarta Sans", sans-serif; font-size: 13.5px; color: #273121; outline: none; padding: 7px 0; min-width: 0;';
 
     const storedEmail = typeof localStorage !== 'undefined' ? localStorage.getItem('guardrail_user_email') : null;
-    if (storedEmail && !storedEmail.includes('default') && !storedEmail.includes('carol.guardian')) {
+    if (!isExtAuthMode && storedEmail && !storedEmail.includes('default') && !storedEmail.includes('carol.guardian')) {
       emailInput.value = storedEmail;
     }
 
@@ -886,7 +897,7 @@ export function showConnectingModal(): HTMLElement {
       </svg>
     </div>
     <h3 class="gd-auth-status-title" id="gd-auth-status-title" style="font-size: 21px; font-weight: 700; color: #273121; margin: 0 0 6px 0; font-family: 'Space Grotesk', sans-serif; transition: all 0.3s ease;">Signing In...</h3>
-    <p class="gd-auth-status-subtitle" id="gd-auth-status-subtitle" style="font-size: 13.5px; color: #5F6656; margin: 0; transition: all 0.3s ease;">Connecting your trusted contact session...</p>
+    <p class="gd-auth-status-subtitle" id="gd-auth-status-subtitle" style="font-size: 13.5px; color: #5F6656; margin: 0; transition: all 0.3s ease;">${typeof sessionStorage !== 'undefined' && sessionStorage.getItem('guardrail_ext_auth_redirect_uri') ? 'Connecting your Guardrail extension session...' : 'Connecting your trusted contact session...'}</p>
     <div class="gd-auth-connected-details" id="gd-auth-connected-details" style="display: none; opacity: 0; margin-top: 24px;"></div>
     <style id="gd-auth-anim-style">
       @keyframes gd-circle-spin {
