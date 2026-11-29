@@ -2548,6 +2548,7 @@ export class DashboardShell {
       this.state.connectedUsersStatus = 'idle';
     } else {
       if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('guardrail_assigned_wards');
         localStorage.removeItem('guardrail_assigned_ward_id');
         localStorage.removeItem('guardrail_assigned_ward_name');
         localStorage.removeItem('guardrail_assigned_ward_email');
@@ -2697,6 +2698,7 @@ export class DashboardShell {
     } else {
       this.state.contactProfile = null;
       if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('guardrail_assigned_wards');
         localStorage.removeItem('guardrail_assigned_ward_id');
         localStorage.removeItem('guardrail_assigned_ward_name');
         localStorage.removeItem('guardrail_assigned_ward_email');
@@ -4347,10 +4349,12 @@ export class DashboardShell {
 
       if (typeof localStorage !== 'undefined') {
         if (nextPrimary) {
+          localStorage.setItem('guardrail_assigned_wards', JSON.stringify(remainingWards));
           localStorage.setItem('guardrail_assigned_ward_id', nextPrimary.id);
           if (nextPrimary.name) localStorage.setItem('guardrail_assigned_ward_name', nextPrimary.name);
           if (nextPrimary.email) localStorage.setItem('guardrail_assigned_ward_email', nextPrimary.email);
         } else {
+          localStorage.removeItem('guardrail_assigned_wards');
           localStorage.removeItem('guardrail_assigned_ward_id');
           localStorage.removeItem('guardrail_assigned_ward_name');
           localStorage.removeItem('guardrail_assigned_ward_email');
@@ -4364,6 +4368,7 @@ export class DashboardShell {
     } else {
       // Global disconnect
       if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('guardrail_assigned_wards');
         localStorage.removeItem('guardrail_assigned_ward_id');
         localStorage.removeItem('guardrail_assigned_ward_name');
         localStorage.removeItem('guardrail_assigned_ward_email');
