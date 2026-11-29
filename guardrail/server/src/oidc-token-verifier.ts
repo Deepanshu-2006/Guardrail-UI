@@ -163,7 +163,7 @@ export class OidcTokenVerifier implements TokenVerifier {
           requiredClaims: ['sub', 'exp'],
         });
         if (typeof payload.sub === 'string' && payload.sub.trim()) {
-          const role = parseRole(payload.role, oidcDefaultRoleStorage.getStore() ?? ActorRole.USER) ?? ActorRole.USER;
+          const role = oidcDefaultRoleStorage.getStore() ?? parseRole(payload.role, ActorRole.USER) ?? ActorRole.USER;
           const dbRow = (this.identities as any)?.database
             ?.prepare('SELECT status FROM guardrail_users WHERE id = ?')
             .get(payload.sub) as { status?: string } | undefined;
