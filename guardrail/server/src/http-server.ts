@@ -1570,6 +1570,7 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
           let assignedWardId: string | undefined;
           let assignedWardName: string | undefined;
           let assignedWardEmail: string | undefined;
+          const assignedWards: Array<{ id: string; name: string; email?: string; relationshipLabel?: string; imageUrl?: string }> = [];
 
           if (authContext.role === 'TRUSTED_CONTACT') {
             try {
@@ -1590,7 +1591,6 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
                 assignedWardEmail = contacts[0].wardEmail;
               }
 
-              const assignedWards: Array<{ id: string; name: string; email?: string; relationshipLabel?: string; imageUrl?: string }> = [];
               if (contacts && contacts.length > 0) {
                 for (const c of contacts) {
                   const id = c.userId || c.wardId;
@@ -1633,86 +1633,45 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
               }
 
               console.log('[DEBUG /api/v1/auth/me] assignedWards:', assignedWards, 'for actorId:', authContext.actorId);
-
-              const reqOrigin = request.headers.origin;
-              const isExtOrigin =
-                typeof reqOrigin === 'string' &&
-                (reqOrigin.startsWith('chrome-extension://') || reqOrigin.startsWith('moz-extension://'));
-              const extensionToken = isExtOrigin
-                ? await mintExtensionSessionToken({
-                    actorId: authContext.actorId,
-                    role: authContext.role,
-                    email: verifiedEmail,
-                    fullName: displayName,
-                    picture: imageUrl,
-                  })
-                : undefined;
-
-              response.statusCode = 200;
-              response.end(
-                JSON.stringify({
-                  success: true,
-                  data: {
-                    actorId: authContext.actorId,
-                    role: authContext.role,
-                    isAuthenticated: true,
-                    email: verifiedEmail ?? null,
-                    fullName: displayName,
-                    imageUrl: imageUrl,
-                    environment: config.environment,
-                    assignedWardId: assignedWardId ?? null,
-                    assignedWardName: assignedWardName ?? null,
-                    assignedWardEmail: assignedWardEmail ?? null,
-                    assignedWards,
-                    ...(extensionToken ? { extensionToken } : {}),
-                  },
-                })
-              );
-              return;
             } catch (err) {
               console.error('[GET /api/v1/auth/me error]', err);
-              response.statusCode = 200;
-              response.end(
-                JSON.stringify({
-                  success: true,
-                  data: {
-                    actorId: authContext.actorId,
-                    role: authContext.role,
-                    isAuthenticated: true,
-                    email: verifiedEmail ?? null,
-                    fullName: displayName,
-                    imageUrl: imageUrl,
-                    environment: config.environment,
-                    assignedWardId: null,
-                    assignedWardName: null,
-                    assignedWardEmail: null,
-                    assignedWards: [],
-                  },
-                })
-              );
-              return;
             }
-          } else {
-            response.statusCode = 200;
-            response.end(
-              JSON.stringify({
-                success: true,
-                data: {
-                  actorId: authContext.actorId,
-                  role: authContext.role,
-                  isAuthenticated: true,
-                  email: verifiedEmail ?? null,
-                  fullName: displayName,
-                  imageUrl: imageUrl,
-                  environment: config.environment,
-                  assignedWardId: null,
-                  assignedWardName: null,
-                  assignedWardEmail: null,
-                  assignedWards: [],
-                },
-              })
-            );
           }
+
+          const reqOrigin = request.headers.origin;
+          const isExtOrigin =
+            typeof reqOrigin === 'string' &&
+            (reqOrigin.startsWith('chrome-extension://') || reqOrigin.startsWith('moz-extension://'));
+          const extensionToken = isExtOrigin
+            ? await mintExtensionSessionToken({
+                actorId: authContext.actorId,
+                role: authContext.role,
+                email: verifiedEmail,
+                fullName: displayName,
+                picture: imageUrl,
+              })
+            : undefined;
+
+          response.statusCode = 200;
+          response.end(
+            JSON.stringify({
+              success: true,
+              data: {
+                actorId: authContext.actorId,
+                role: authContext.role,
+                isAuthenticated: true,
+                email: verifiedEmail ?? null,
+                fullName: displayName,
+                imageUrl: imageUrl,
+                environment: config.environment,
+                assignedWardId: assignedWardId ?? null,
+                assignedWardName: assignedWardName ?? null,
+                assignedWardEmail: assignedWardEmail ?? null,
+                assignedWards,
+                ...(extensionToken ? { extensionToken } : {}),
+              },
+            })
+          );
         })
         .catch(() => {
           response.statusCode = 401;
