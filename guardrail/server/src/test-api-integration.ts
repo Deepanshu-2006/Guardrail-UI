@@ -107,18 +107,18 @@ try {
   });
   assert.equal(unauthenticatedRequest.status, 401, 'approval API rejects unauthenticated requests');
 
-  const wardMeRes = await fetch(`http://127.0.0.1:${server.address.port}/api/v1/auth/me`, {
+  const wardMeRes = await fetch(`http://127.0.0.1:${server.address.port}/api/v1/auth/me?client=extension`, {
     headers: {
       Authorization: 'Bearer synthetic-ward-token',
-      Origin: 'chrome-extension://testext123',
+      'X-Guardrail-Client': 'extension',
     },
   });
-  assert.equal(wardMeRes.status, 200, 'ward /api/v1/auth/me succeeds for chrome-extension origin');
+  assert.equal(wardMeRes.status, 200, 'ward /api/v1/auth/me succeeds for extension client without Origin');
   const wardMeBody = await wardMeRes.json() as { success: boolean; data?: { role?: string; extensionToken?: string } };
   assert.equal(wardMeBody.success, true);
   assert.equal(wardMeBody.data?.role, ActorRole.USER);
   assert.ok(typeof wardMeBody.data?.extensionToken === 'string' && wardMeBody.data.extensionToken.split('.').length === 3,
-    'ward /api/v1/auth/me mints 30d extensionToken for USER role on extension origin');
+    'ward /api/v1/auth/me mints 30d extensionToken for USER role even when Chrome omits Origin on GET');
 
   const inviteResult = await ward.createInvitation({ recipientActorId: contactId, relationshipLabel: 'Synthetic reviewer' });
   if (!inviteResult.success) throw new Error(inviteResult.error.message);

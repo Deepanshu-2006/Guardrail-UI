@@ -259,6 +259,7 @@ async function checkActiveGuardianCoverage(): Promise<{
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
           Accept: 'application/json',
+          'X-Guardrail-Client': 'extension',
         },
       });
       if (!res.ok) {
@@ -1170,6 +1171,7 @@ export async function loadOrGenerateInvitation(forceNew = false, customRole?: st
             headers: {
               Authorization: `Bearer ${token}`,
               Accept: 'application/json',
+              'X-Guardrail-Client': 'extension',
             },
           });
 
@@ -1199,6 +1201,7 @@ export async function loadOrGenerateInvitation(forceNew = false, customRole?: st
               Authorization: `Bearer ${token}`,
               'Content-Type': 'application/json',
               Accept: 'application/json',
+              'X-Guardrail-Client': 'extension',
             },
             body: JSON.stringify({
               recipientActorId: '*',
@@ -1537,6 +1540,7 @@ function setupPairingPanelActions(): void {
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
+            'X-Guardrail-Client': 'extension',
             ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify({

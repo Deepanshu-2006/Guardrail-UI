@@ -360,7 +360,7 @@ export class ApprovalApiRouter {
     if (origin && isOriginAllowed) {
       headers['access-control-allow-origin'] = origin;
       headers['access-control-allow-methods'] = 'GET, POST, OPTIONS';
-      headers['access-control-allow-headers'] = 'Authorization, Content-Type, ' + GUARDRAIL_SERVICE_TYPE_HEADER;
+      headers['access-control-allow-headers'] = 'Authorization, Content-Type, ' + GUARDRAIL_SERVICE_TYPE_HEADER + ', X-Guardrail-Client';
       headers['access-control-expose-headers'] = GUARDRAIL_SERVICE_TYPE_HEADER + ', Retry-After';
       headers['access-control-max-age'] = '86400';
     }

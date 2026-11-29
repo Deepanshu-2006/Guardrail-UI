@@ -289,11 +289,12 @@ export async function verifyWardIdentity(apiBaseUrl?: string): Promise<WardIdent
 
   for (const baseUrl of candidateUrls) {
     try {
-      const res = await fetch(`${baseUrl}/api/v1/auth/me`, {
+      const res = await fetch(`${baseUrl}/api/v1/auth/me?client=extension`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/json',
+          'X-Guardrail-Client': 'extension',
         },
       });
 

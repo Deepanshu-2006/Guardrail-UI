@@ -129,13 +129,25 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
     allowedOrigins: configuredAllowedOrigins,
     serviceType: 'live',
   });
-  const server = createServer((request, response) => {
+  const isExtensionCaller = (request: import('node:http').IncomingMessage, parsedUrl: URL): boolean => {
     const reqOrigin = request.headers.origin;
-    const isExtOrigin =
-      typeof reqOrigin === 'string' &&
-      (reqOrigin.startsWith('chrome-extension://') || reqOrigin.startsWith('moz-extension://'));
+    const reqReferer = request.headers.referer;
+    const clientHeader = request.headers['x-guardrail-client'];
+    return (
+      (typeof reqOrigin === 'string' &&
+        (reqOrigin.startsWith('chrome-extension://') || reqOrigin.startsWith('moz-extension://'))) ||
+      (typeof reqReferer === 'string' &&
+        (reqReferer.startsWith('chrome-extension://') || reqReferer.startsWith('moz-extension://'))) ||
+      clientHeader === 'extension' ||
+      parsedUrl.searchParams.get('client') === 'extension'
+    );
+  };
+
+  const server = createServer((request, response) => {
+    const parsedRequestUrl = new URL(request.url ?? '/', 'http://localhost');
+    const isExtOrigin = isExtensionCaller(request, parsedRequestUrl);
     oidcDefaultRoleStorage.enterWith(isExtOrigin ? ActorRole.USER : ActorRole.TRUSTED_CONTACT);
-    const requestPath = new URL(request.url ?? '/', 'http://localhost').pathname.replace(/\/+$/, '') || '/';
+    const requestPath = parsedRequestUrl.pathname.replace(/\/+$/, '') || '/';
     // 1. CORS Preflight for All API Endpoints
     if (request.method === 'OPTIONS') {
       const originHeader = request.headers.origin;
@@ -145,7 +157,7 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
         response.setHeader('vary', 'Origin');
       }
       response.setHeader('access-control-allow-methods', 'GET, POST, PUT, DELETE, OPTIONS');
-      response.setHeader('access-control-allow-headers', 'authorization, content-type, accept, x-guardrail-service-type');
+      response.setHeader('access-control-allow-headers', 'authorization, content-type, accept, x-guardrail-service-type, x-guardrail-client');
       response.setHeader('access-control-expose-headers', 'x-guardrail-service-type, Retry-After');
       response.setHeader('access-control-max-age', '86400');
       response.statusCode = allowed || !originHeader ? 204 : 403;
@@ -1638,10 +1650,7 @@ export async function startGuardrailHttpServer(options: GuardrailHttpServerOptio
             }
           }
 
-          const reqOrigin = request.headers.origin;
-          const isExtOrigin =
-            typeof reqOrigin === 'string' &&
-            (reqOrigin.startsWith('chrome-extension://') || reqOrigin.startsWith('moz-extension://'));
+          const isExtOrigin = isExtensionCaller(request, parsedRequestUrl);
           const extensionToken = isExtOrigin
             ? await mintExtensionSessionToken({
                 actorId: authContext.actorId,
