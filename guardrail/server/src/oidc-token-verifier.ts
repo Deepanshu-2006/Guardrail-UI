@@ -1,14 +1,64 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
+import { existsSync, mkdirSync } from 'node:fs';
+import path from 'node:path';
+import Database from 'better-sqlite3';
 import { createRemoteJWKSet, jwtVerify, SignJWT, type JWTVerifyGetKey } from 'jose';
 
 export const oidcDefaultRoleStorage = new AsyncLocalStorage<ActorRole>();
 export const EXTENSION_TOKEN_ISSUER = 'https://guardrail.local/extension';
 
-function getExtensionHmacKey(env: NodeJS.ProcessEnv = process.env): Uint8Array | undefined {
+let cachedFallbackExtensionKey: Uint8Array | undefined;
+
+function getExtensionHmacKey(env: NodeJS.ProcessEnv = process.env): Uint8Array {
   const secret = env.GUARDRAIL_EXTENSION_SECRET?.trim() || env.CLERK_SECRET_KEY?.trim();
-  if (!secret) return undefined;
-  return createHash('sha256').update(`guardrail-ext:${secret}`).digest();
+  if (secret) {
+    return createHash('sha256').update(`guardrail-ext:${secret}`).digest();
+  }
+  if (cachedFallbackExtensionKey) {
+    return cachedFallbackExtensionKey;
+  }
+
+  const dbPath = env.GUARDRAIL_DB_PATH?.trim() || 'data/guardrail.sqlite';
+  if (dbPath !== ':memory:') {
+    try {
+      const resolved = path.resolve(dbPath);
+      const dir = path.dirname(resolved);
+      if (!existsSync(dir)) {
+        mkdirSync(dir, { recursive: true });
+      }
+      const db = new Database(resolved, { timeout: 5000 });
+      try {
+        db.exec(
+          'CREATE TABLE IF NOT EXISTS guardrail_server_secrets (key TEXT PRIMARY KEY, value TEXT NOT NULL)'
+        );
+        const existing = db
+          .prepare('SELECT value FROM guardrail_server_secrets WHERE key = ?')
+          .get('extension_hmac_secret') as { value?: string } | undefined;
+        let hexSecret = existing?.value?.trim();
+        if (!hexSecret) {
+          hexSecret = randomBytes(32).toString('hex');
+          db.prepare('INSERT OR IGNORE INTO guardrail_server_secrets (key, value) VALUES (?, ?)').run(
+            'extension_hmac_secret',
+            hexSecret
+          );
+          const stored = db
+            .prepare('SELECT value FROM guardrail_server_secrets WHERE key = ?')
+            .get('extension_hmac_secret') as { value?: string } | undefined;
+          if (stored?.value) hexSecret = stored.value;
+        }
+        cachedFallbackExtensionKey = createHash('sha256').update(`guardrail-ext:${hexSecret}`).digest();
+        return cachedFallbackExtensionKey;
+      } finally {
+        db.close();
+      }
+    } catch {
+      // Fall through to in-memory ephemeral key
+    }
+  }
+
+  cachedFallbackExtensionKey = randomBytes(32);
+  return cachedFallbackExtensionKey;
 }
 
 export async function mintExtensionSessionToken(identity: {

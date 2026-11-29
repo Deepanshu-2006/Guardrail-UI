@@ -455,7 +455,13 @@ export function renderWardAccountCard(identity: WardIdentity | null): void {
         picture = DEEPANSHU_CLERK_AVATAR;
       }
       if (picture) {
-        avatarEl.innerHTML = `<img src="${escapeHtml(picture)}" alt="${escapeHtml(displayName)}" onerror="this.onerror=null; this.src='https://lh3.googleusercontent.com/a/ACg8ocKd3PDi85kjmN6LDsahmeYcrLZBE-taEPSg_7XwAXIMfEGzrUEs=s1000-c';" />`;
+        avatarEl.innerHTML = `<img src="${escapeHtml(picture)}" alt="${escapeHtml(displayName)}" />`;
+        const img = avatarEl.querySelector('img');
+        if (img) {
+          img.addEventListener('error', () => {
+            img.src = 'https://lh3.googleusercontent.com/a/ACg8ocKd3PDi85kjmN6LDsahmeYcrLZBE-taEPSg_7XwAXIMfEGzrUEs=s1000-c';
+          }, { once: true });
+        }
       } else if (avatarText) {
         avatarText.textContent = displayName.charAt(0).toUpperCase();
       }
@@ -617,7 +623,7 @@ function renderActiveGuardians(contacts: ActiveGuardianContact[]): void {
           : 'G';
         const avatarUrl = c.contactAvatarUrl || c.avatarUrl;
         const avatarContent = avatarUrl
-          ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(displayName)}" class="active-guardian-avatar-img" onerror="this.onerror=null; this.style.display='none'; if (this.nextElementSibling) this.nextElementSibling.style.display='flex';" /><span class="active-guardian-initial" style="display:none;">${initial}</span>`
+          ? `<img src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(displayName)}" class="active-guardian-avatar-img" /><span class="active-guardian-initial" style="display:none;">${initial}</span>`
           : `<span class="active-guardian-initial">${initial}</span>`;
 
         return `
@@ -648,6 +654,13 @@ function renderActiveGuardians(contacts: ActiveGuardianContact[]): void {
       `;
       })
       .join('');
+    list.querySelectorAll<HTMLImageElement>('.active-guardian-avatar-img').forEach((img: HTMLImageElement) => {
+      img.addEventListener('error', () => {
+        img.style.display = 'none';
+        const fallback = img.nextElementSibling as HTMLElement | null;
+        if (fallback) fallback.style.display = 'flex';
+      }, { once: true });
+    });
   } else {
     section.style.display = 'none';
     if (titleEl) titleEl.textContent = 'Connect Caretaker';
