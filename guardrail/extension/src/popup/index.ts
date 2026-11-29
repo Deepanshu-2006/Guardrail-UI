@@ -243,7 +243,7 @@ async function checkActiveGuardianCoverage(): Promise<{
     if (isLoggedOut) {
       return { isLinked: false, contacts: [] };
     }
-    if (env.environment === 'development' || env.serviceType === 'live') {
+    if (env.environment === 'development') {
       token = 'test-ward-token';
     } else {
       return { isLinked: false, contacts: [] };
@@ -1140,7 +1140,7 @@ export async function loadOrGenerateInvitation(forceNew = false, customRole?: st
   const roleInput = document.getElementById('caretaker-role-input') as HTMLInputElement | null;
   const targetRole = customRole?.trim() || roleInput?.value?.trim() || 'Family Guardian';
 
-  if (!token && (env.environment === 'development' || env.serviceType === 'live')) {
+  if (!token && env.environment === 'development') {
     token = 'test-ward-token';
   }
 
@@ -1179,6 +1179,7 @@ export async function loadOrGenerateInvitation(forceNew = false, customRole?: st
 
         // 2. Generate a new invitation if none active or forced new
         if (!inviteCode) {
+          const currentIdentity = await verifyWardIdentity(baseUrl);
           const createRes = await fetch(`${baseUrl}/api/v1/invitations`, {
             method: 'POST',
             headers: {
@@ -1189,6 +1190,8 @@ export async function loadOrGenerateInvitation(forceNew = false, customRole?: st
             body: JSON.stringify({
               recipientActorId: '*',
               relationshipLabel: targetRole,
+              ...(currentIdentity?.fullName ? { wardName: currentIdentity.fullName } : {}),
+              ...(currentIdentity?.email ? { wardEmail: currentIdentity.email } : {}),
             }),
           });
 
