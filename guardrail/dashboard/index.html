@@ -27,6 +27,12 @@
   <!-- Clerk Authentication Infrastructure Configuration -->
   <script>
     window.__CLERK_PUBLISHABLE_KEY__ = "pk_test_aGFybWxlc3Mtc25pcGUtOTA0NC5jbGVyay5hY2NvdW50cy5kZXYk";
+    try {
+      var __gdParams = new URLSearchParams(window.location.search);
+      if (__gdParams.get('ext_auth') === '1' || window.sessionStorage.getItem('guardrail_ext_auth_redirect_uri')) {
+        document.documentElement.classList.add('gd-ext-auth-mode');
+      }
+    } catch (e) {}
   </script>
 </head>
 <body>

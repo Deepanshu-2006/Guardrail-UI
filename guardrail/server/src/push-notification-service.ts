@@ -91,7 +91,21 @@ export class PushNotificationService {
   constructor(options: PushServiceOptions) {
     this.db = options.db;
     this.contactRegistry = options.contactRegistry;
-    this.dashboardUrl = options.dashboardUrl?.replace(/\/+$/, '') || 'http://localhost:5173';
+    const allowedHttps = (process.env.GUARDRAIL_ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .find((s) => s.startsWith('https://') && !s.includes('guardrail-ui.onrender.com'));
+    const envName = (process.env.GUARDRAIL_ENV || process.env.NODE_ENV || '').trim().toLowerCase();
+    const defaultDash =
+      envName === 'production' || envName === 'pilot'
+        ? 'https://guardrail-dashboard.onrender.com'
+        : 'http://localhost:5173';
+    this.dashboardUrl = (
+      options.dashboardUrl ||
+      process.env.GUARDRAIL_DASHBOARD_URL ||
+      allowedHttps ||
+      defaultDash
+    ).replace(/\/+$/, '');
 
     this.initSchema();
 
@@ -301,6 +315,7 @@ export class PushNotificationService {
 
     const requesterId = event.requesterId;
     let targetContactIds: string[] = [];
+    let resolvedWardName = requesterId === 'usr_alice' ? 'Alice' : '';
 
     if (this.contactRegistry) {
       try {
@@ -308,21 +323,29 @@ export class PushNotificationService {
         targetContactIds = contacts
           .map((c) => c.contactId)
           .filter((id): id is string => typeof id === 'string' && id.length > 0);
+        const named = contacts.find((c) => c.wardName && !c.wardName.startsWith('usr_'));
+        if (named?.wardName) resolvedWardName = named.wardName;
       } catch (err) {
         console.warn('[PushNotificationService] Failed to resolve trusted contacts for ward:', err);
       }
     }
 
-    // If no explicit contact IDs found, fall back to known dev reviewer or query all active
+    // If no explicit contact IDs found, query all active subscriptions so paired reviewers in dev/pilot still alert
     if (targetContactIds.length === 0) {
       targetContactIds = ['tc_carol', 'user_3MGvG7TeQ9MFvJfMQwrlxmuvqCK'];
     }
 
     // Gather distinct subscriptions for all target caretakers
+    const seenEndpoints = new Set<string>();
     const allSubscriptions: PushSubscriptionRecord[] = [];
     for (const contactId of targetContactIds) {
       const subs = this.getSubscriptionsForActor(contactId);
-      allSubscriptions.push(...subs);
+      for (const sub of subs) {
+        if (!seenEndpoints.has(sub.endpoint)) {
+          seenEndpoints.add(sub.endpoint);
+          allSubscriptions.push(sub);
+        }
+      }
     }
 
     if (allSubscriptions.length === 0) {
@@ -335,7 +358,7 @@ export class PushNotificationService {
       domain = new URL(targetUrl).hostname;
     } catch {}
 
-    const wardName = requesterId === 'usr_alice' ? 'Alice' : requesterId;
+    const wardName = resolvedWardName || 'Your Ward';
     const payload: PushNotificationPayload = {
       title: 'Guardrail · Action Required',
       body: `${wardName} paused on ${domain}`,
@@ -380,9 +403,18 @@ export class PushNotificationService {
       return { attempted: 0, successful: 0, failed: 0, pruned: 0 };
     }
 
+    let alertWardLabel = 'your protected ward';
+    if (this.contactRegistry && typeof (this.contactRegistry as any).getContactsForTrustedContact === 'function') {
+      try {
+        const linked = (this.contactRegistry as any).getContactsForTrustedContact(actorId) as Array<{ wardName?: string }>;
+        const firstWard = linked?.find((c) => c.wardName && !c.wardName.startsWith('usr_'));
+        if (firstWard?.wardName) alertWardLabel = firstWard.wardName;
+      } catch {}
+    }
+
     const payload: PushNotificationPayload = {
       title: 'Guardrail',
-      body: 'Lock-screen alerts active for Ward Alice.',
+      body: `Lock-screen alerts active for ${alertWardLabel}.`,
       icon: `${this.dashboardUrl}/icons/icon-192.png`,
       badge: `${this.dashboardUrl}/icons/icon-48.png`,
       tag: `test-alert-${Date.now()}`,

@@ -175,9 +175,16 @@ button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
-[tabindex]:focus-visible {
+[tabindex]:not([tabindex="-1"]):focus-visible {
   outline: var(--gd-focus-outline);
   outline-offset: var(--gd-focus-offset);
+}
+
+.gd-content-container:focus,
+.gd-content-container:focus-visible,
+[tabindex="-1"]:focus,
+[tabindex="-1"]:focus-visible {
+  outline: none !important;
 }
 
 .gd-request-card:focus-visible,
@@ -19058,10 +19065,16 @@ article.gd-card-collapsed,
 }
 
 /* Extension-only Sign-In Mode (?ext_auth=1): hide Caretaker Dashboard behind modal */
+html.gd-ext-auth-mode,
 body.gd-ext-auth-mode {
   background: #EDE6D6;
 }
 
+html.gd-ext-auth-mode #dashboard-app,
+html.gd-ext-auth-mode .gd-dashboard-app,
+html.gd-ext-auth-mode .gd-m-shell,
+html.gd-ext-auth-mode .gd-m-install-gate,
+body.gd-ext-auth-mode #dashboard-app,
 body.gd-ext-auth-mode .gd-dashboard-app,
 body.gd-ext-auth-mode .gd-m-shell,
 body.gd-ext-auth-mode .gd-m-install-gate {
@@ -25962,9 +25975,9 @@ body.gd-kbd-open .gd-m-shell {
 
   #view-history .gd-search-input-wrap,
   #view-pending .gd-search-input-wrap {
-    flex: 1.35 1 250px !important;
-    max-width: none !important;
-    min-width: 230px;
+    flex: 0 0 auto;
+    width: 100%;
+    height: 36px;
     background: rgba(250, 246, 237, 0.66) !important;
     -webkit-backdrop-filter: blur(12px) !important;
     backdrop-filter: blur(12px) !important;
@@ -25975,6 +25988,14 @@ body.gd-kbd-open .gd-m-shell {
       0 3px 12px -4px rgba(39, 49, 33, 0.07),
       inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
     transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  #view-history .gd-fullwidth-controls-bar .gd-search-input-wrap,
+  #view-pending .gd-fullwidth-controls-bar .gd-search-input-wrap {
+    flex: 1.35 1 250px !important;
+    width: auto;
+    max-width: none !important;
+    min-width: 230px;
   }
 
   #view-history .gd-search-input-wrap:hover,

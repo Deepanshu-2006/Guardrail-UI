@@ -119,11 +119,30 @@ export class DashboardPushService {
       const vapidKey = await this.fetchVapidPublicKey(apiBase);
       const applicationServerKey = urlBase64ToUint8Array(vapidKey);
 
-      // 3. Subscribe with PushManager
-      const subscription = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: applicationServerKey as unknown as BufferSource,
-      });
+      // 3. Re-use matching subscription or replace stale subscription if server VAPID key changed
+      const existing = await reg.pushManager.getSubscription();
+      let subscription: PushSubscription | null = null;
+      if (existing) {
+        const existingKey = existing.options?.applicationServerKey
+          ? new Uint8Array(existing.options.applicationServerKey)
+          : null;
+        const keysMatch =
+          existingKey !== null &&
+          existingKey.length === applicationServerKey.length &&
+          existingKey.every((byte, idx) => byte === applicationServerKey[idx]);
+        if (keysMatch) {
+          subscription = existing;
+        } else {
+          await existing.unsubscribe().catch(() => {});
+        }
+      }
+
+      if (!subscription) {
+        subscription = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: applicationServerKey as unknown as BufferSource,
+        });
+      }
 
       // 4. Send subscription to server
       const headers: Record<string, string> = {
@@ -174,32 +193,25 @@ export class DashboardPushService {
     }
   }
 
+  public async syncSubscriptionIfGranted(
+    apiBase: string,
+    actorId = 'tc_carol',
+    token?: string,
+  ): Promise<void> {
+    if (!this.isSupported() || this.getPermission() !== 'granted') return;
+    await this.subscribe(apiBase, actorId, token).catch(() => {});
+  }
+
   public async sendTestAlert(
     apiBase: string,
     actorId = 'tc_carol',
     token?: string,
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      // Ensure local device subscription exists and is registered with current server VAPID key
-      const sub = await this.getExistingSubscription();
-      if (!sub) {
-        await this.subscribe(apiBase, actorId, token);
-      }
-
-      // Trigger immediate local notification via service worker for instant visual feedback
-      if (typeof window !== 'undefined' && typeof navigator !== 'undefined' && 'serviceWorker' in navigator && Notification.permission === 'granted') {
-        try {
-          const reg = await this.registerServiceWorker();
-          if (reg) {
-            await reg.showNotification('Guardrail', {
-              body: 'Lock-screen alerts active for Ward Alice.',
-              icon: '/icons/icon-192.png',
-              badge: '/icons/icon-48.png',
-              tag: `test-alert-${Date.now()}`,
-              data: { url: '/#overview' },
-            });
-          }
-        } catch {}
+      // Always sync subscription with current server VAPID key & authenticated actorId
+      const syncResult = await this.subscribe(apiBase, actorId, token);
+      if (!syncResult.success) {
+        return { success: false, error: syncResult.error || 'Could not register push subscription.' };
       }
 
       const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -211,8 +223,17 @@ export class DashboardPushService {
         body: JSON.stringify({ actorId }),
       });
 
-      if (!res.ok) {
-        throw new Error(`Test notification request failed (HTTP ${res.status})`);
+      const body = (await res.json().catch(() => null)) as {
+        success?: boolean;
+        data?: { attempted?: number; successful?: number; failed?: number };
+        error?: { message?: string };
+      } | null;
+
+      if (!res.ok || body?.success === false) {
+        throw new Error(body?.error?.message || `Test notification request failed (HTTP ${res.status})`);
+      }
+      if (body?.data && typeof body.data.successful === 'number' && body.data.successful === 0) {
+        throw new Error('Server found no active push subscription for this device.');
       }
 
       return { success: true };

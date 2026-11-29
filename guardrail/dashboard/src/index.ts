@@ -232,6 +232,28 @@ if (typeof document !== 'undefined') {
       search.includes('__clerk_handshake')
     );
 
+    let isExtAuthSession = false;
+    if (typeof window !== 'undefined') {
+      try {
+        const extParams = new URLSearchParams(search);
+        const extRedirect = extParams.get('redirect_uri');
+        if (extParams.get('ext_auth') === '1' && extRedirect && isValidExtensionRedirectUri(extRedirect)) {
+          sessionStorage.setItem('guardrail_ext_auth_redirect_uri', extRedirect);
+          if (!isOAuthRedirect && typeof localStorage !== 'undefined') {
+            localStorage.removeItem('guardrail_auth_token');
+            localStorage.removeItem('guardrail_user_email');
+          }
+        }
+        isExtAuthSession = Boolean(
+          typeof sessionStorage !== 'undefined' && sessionStorage.getItem('guardrail_ext_auth_redirect_uri')
+        );
+        if (isExtAuthSession) {
+          document.documentElement?.classList.add('gd-ext-auth-mode');
+          document.body?.classList.add('gd-ext-auth-mode');
+        }
+      } catch {}
+    }
+
     const redirectToken = extractOAuthRedirectToken();
     if (redirectToken && typeof localStorage !== 'undefined') {
       localStorage.setItem('guardrail_auth_token', redirectToken);
@@ -343,6 +365,10 @@ if (typeof document !== 'undefined') {
       ...(apiClient ? { apiClient } : {}),
     });
     (globalThis as unknown as { __GUARDRAIL_SHELL__?: DashboardShell }).__GUARDRAIL_SHELL__ = shell;
+
+    if (isExtAuthSession && !isOAuthRedirect) {
+      shell.openAuthModal();
+    }
 
     // Verify token with backend asynchronously to hydrate authoritative identity
     if (storageToken) {

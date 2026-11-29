@@ -9,7 +9,7 @@
  * 5. Web Push notification handling and rich native lock-screen alert interactions.
  */
 
-const CACHE_NAME = 'guardrail-caretaker-pwa-v183';
+const CACHE_NAME = 'guardrail-caretaker-pwa-v184';
 
 const STATIC_SHELL_ASSETS = [
   '/',
@@ -152,10 +152,22 @@ self.addEventListener('push', (event) => {
     payload.body = event.data.text() || payload.body;
   }
 
+  const resolveSwAssetUrl = (raw, fallbackPath) => {
+    try {
+      const parsed = new URL(raw || fallbackPath, self.location.origin);
+      if (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.origin !== self.location.origin) {
+        return `${self.location.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+      }
+      return parsed.href;
+    } catch {
+      return `${self.location.origin}${fallbackPath}`;
+    }
+  };
+
   const notificationOptions = {
     body: payload.body,
-    icon: payload.icon || '/icons/icon-192.png',
-    badge: payload.badge || '/icons/icon-48.png',
+    icon: resolveSwAssetUrl(payload.icon, '/icons/icon-192.png'),
+    badge: resolveSwAssetUrl(payload.badge, '/icons/icon-48.png'),
     tag: payload.tag || 'guardrail-alert',
     data: payload.data || { url: '/#pending' },
     requireInteraction: true,
@@ -215,11 +227,16 @@ self.addEventListener('notificationclick', (event) => {
 
   const data = event.notification.data || {};
   const requestId = typeof data.requestId === 'string' && data.requestId ? data.requestId : null;
-  const fallbackUrl = requestId ? `/#detail/${encodeURIComponent(requestId)}` : '/#pending';
-  const targetUrl =
-    typeof data.url === 'string' && data.url && (!requestId || data.url.includes('#detail/'))
-      ? data.url
-      : fallbackUrl;
+  const fallbackPath = requestId ? `/#detail/${encodeURIComponent(requestId)}` : '/#pending';
+  let targetUrl = `${self.location.origin}${fallbackPath}`;
+  if (typeof data.url === 'string' && data.url && (!requestId || data.url.includes('#detail/'))) {
+    try {
+      const parsed = new URL(data.url, self.location.origin);
+      targetUrl = `${self.location.origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    } catch {
+      targetUrl = `${self.location.origin}${fallbackPath}`;
+    }
+  }
 
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {

@@ -113,6 +113,7 @@ export class DashboardShell {
   private isBackendUnavailable: boolean = false;
   private isRefreshing: boolean = false;
   private eventSource: EventSource | null = null;
+  private lastSyncedPushActorId: string | null = null;
 
   // Monotonic sequence tracking for stale-response protection
   private nextPendingFetchSeq: number = 0;
@@ -2713,7 +2714,17 @@ export class DashboardShell {
       if (this.pollIntervalMs && this.pollIntervalMs > 0 && !this.pollTimer) {
         this.startPolling();
       }
+      if (this.apiClient && typeof this.apiClient.getBaseUrl === 'function' && profile.actorId && this.lastSyncedPushActorId !== profile.actorId) {
+        this.lastSyncedPushActorId = profile.actorId;
+        const apiBase = this.apiClient.getBaseUrl();
+        const tp = (this.apiClient as any)?.tokenProvider;
+        void Promise.resolve(typeof tp === 'function' ? tp() : undefined)
+          .then((token) => defaultDashboardPushService.syncSubscriptionIfGranted(apiBase, profile.actorId, token))
+          .then(() => this.checkPushNotificationStatus())
+          .catch(() => {});
+      }
     } else {
+      this.lastSyncedPushActorId = null;
       this.stopPolling();
       this.isPollingHaltedDueToAuth = true;
     }
