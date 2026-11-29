@@ -477,7 +477,7 @@ if (typeof document !== 'undefined') {
             localStorage.setItem('guardrail_auth_token', clerkToken);
           }
 
-          if (clerkToken && typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
+          if (!suppressExtAuthRedirect && clerkToken && typeof window !== 'undefined' && typeof sessionStorage !== 'undefined') {
             const extRedirect = sessionStorage.getItem('guardrail_ext_auth_redirect_uri');
             if (extRedirect && isValidExtensionRedirectUri(extRedirect)) {
               sessionStorage.removeItem('guardrail_ext_auth_redirect_uri');
@@ -676,6 +676,36 @@ if (typeof document !== 'undefined') {
         }
       };
 
+      let suppressExtAuthRedirect = false;
+
+      // 0. If opened fresh from extension (?ext_auth=1), sign out any existing Clerk session BEFORE attaching listeners
+      if (typeof window !== 'undefined') {
+        try {
+          const extParams = new URLSearchParams(window.location.search);
+          const extRedirect = extParams.get('redirect_uri');
+          if (extParams.get('ext_auth') === '1' && extRedirect && isValidExtensionRedirectUri(extRedirect)) {
+            sessionStorage.setItem('guardrail_ext_auth_redirect_uri', extRedirect);
+            if (!isOAuthRedirect) {
+              suppressExtAuthRedirect = true;
+              if (typeof clerk.signOut === 'function') {
+                await clerk.signOut().catch(() => {});
+              }
+              if (typeof localStorage !== 'undefined') {
+                localStorage.removeItem('guardrail_auth_token');
+                localStorage.removeItem('guardrail_user_email');
+              }
+              window.history.replaceState({}, document.title, window.location.pathname);
+              suppressExtAuthRedirect = false;
+            }
+          }
+          if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('guardrail_ext_auth_redirect_uri')) {
+            document.body?.classList.add('gd-ext-auth-mode');
+          }
+        } catch {
+          suppressExtAuthRedirect = false;
+        }
+      }
+
       // 1. Real-time session listener (registered early to capture session emissions from redirect handling)
       if (typeof clerk.addListener === 'function') {
         clerk.addListener(async (emission: any) => {
@@ -703,29 +733,6 @@ if (typeof document !== 'undefined') {
       }
 
       // 2. Process OAuth redirect callback if returning from Google / Apple
-      if (typeof window !== 'undefined') {
-        try {
-          const extParams = new URLSearchParams(window.location.search);
-          const extRedirect = extParams.get('redirect_uri');
-          if (extParams.get('ext_auth') === '1' && extRedirect && isValidExtensionRedirectUri(extRedirect)) {
-            sessionStorage.setItem('guardrail_ext_auth_redirect_uri', extRedirect);
-            if (!isOAuthRedirect) {
-              if (clerk.session && typeof clerk.signOut === 'function') {
-                await clerk.signOut().catch(() => {});
-              }
-              if (typeof localStorage !== 'undefined') {
-                localStorage.removeItem('guardrail_auth_token');
-                localStorage.removeItem('guardrail_user_email');
-              }
-              window.history.replaceState({}, document.title, window.location.pathname);
-            }
-          }
-          if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('guardrail_ext_auth_redirect_uri')) {
-            document.body?.classList.add('gd-ext-auth-mode');
-          }
-        } catch {}
-      }
-
       if (isOAuthRedirect) {
         try {
           if (typeof clerk.handleRedirectCallback === 'function') {
